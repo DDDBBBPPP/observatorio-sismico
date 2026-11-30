@@ -148,6 +148,50 @@ services:
       retries: 12
       start_period: 10s
 
+  analytics-init:
+    profiles: ["analytics"]
+    image: postgres:16-alpine
+    restart: "no"
+    environment:
+      PGHOST: postgres
+      PGDATABASE: ${POSTGRES_DB:-observatorio}
+      PGUSER: ${POSTGRES_USER:-observatorio}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-local-development-only}
+      ANALYTICS_READONLY_PASSWORD: ${ANALYTICS_READONLY_PASSWORD:-}
+    volumes:
+      - ./analytics/reader.sql:/reader.sql:ro
+    depends_on:
+      consumer:
+        condition: service_healthy
+    command:
+      - sh
+      - -ec
+      - |
+        test -n "$$ANALYTICS_READONLY_PASSWORD" || { echo 'Configure ANALYTICS_READONLY_PASSWORD en .env' >&2; exit 1; }
+        psql -v ON_ERROR_STOP=1 -v reader_password="$$ANALYTICS_READONLY_PASSWORD" -f /reader.sql
+
+  jupyter:
+    profiles: ["analytics"]
+    build:
+      context: ./analytics
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    mem_limit: 1g
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGDATABASE: ${POSTGRES_DB:-observatorio}
+      PGUSER: observatorio_reader
+      PGPASSWORD: ${ANALYTICS_READONLY_PASSWORD:-}
+    ports:
+      - "127.0.0.1:8888:8888"
+    volumes:
+      - ./analytics/notebooks:/home/jovyan/work
+    depends_on:
+      analytics-init:
+        condition: service_completed_successfully
+    command: ["jupyter", "lab", "--ip=0.0.0.0", "--port=8888", "--no-browser", "--ServerApp.root_dir=/home/jovyan/work"]
+
 volumes:
   kafka-data:
   postgres-data:

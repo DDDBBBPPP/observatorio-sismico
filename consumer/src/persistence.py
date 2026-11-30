@@ -325,14 +325,14 @@ def persist_replay_event(connection: psycopg.Connection, payload: dict, country:
         properties.get("mag"), properties.get("place"), coordinates[0],
         coordinates[1], coordinates[2] if len(coordinates) > 2 else None,
         country["country_id"], country["country_name"], json.dumps(event),
-        payload["replay_at"],
+        payload["replay_at"], payload["event_id"].startswith("controlled-"),
     )
     with connection.cursor() as cursor:
         cursor.execute("""
             INSERT INTO replay_event_version
               (event_id, updated, event_time, mag, place, longitude, latitude,
-               depth_km, country_id, country_name, original_jsonb, replay_at)
-            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+               depth_km, country_id, country_name, original_jsonb, replay_at, is_synthetic)
+            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
             ON CONFLICT (event_id, updated) DO NOTHING RETURNING event_id
         """, values)
         inserted = cursor.fetchone() is not None
@@ -340,14 +340,15 @@ def persist_replay_event(connection: psycopg.Connection, payload: dict, country:
             cursor.execute("""
                 INSERT INTO replay_event_current
                   (event_id, current_updated, event_time, mag, place, longitude, latitude,
-                   depth_km, country_id, country_name, original_jsonb, replay_at)
-                VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                   depth_km, country_id, country_name, original_jsonb, replay_at, is_synthetic)
+                VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
                 ON CONFLICT (event_id) DO UPDATE SET
                   current_updated=EXCLUDED.current_updated, event_time=EXCLUDED.event_time,
                   mag=EXCLUDED.mag, place=EXCLUDED.place, longitude=EXCLUDED.longitude,
                   latitude=EXCLUDED.latitude, depth_km=EXCLUDED.depth_km,
                   country_id=EXCLUDED.country_id, country_name=EXCLUDED.country_name,
-                  original_jsonb=EXCLUDED.original_jsonb, replay_at=EXCLUDED.replay_at
+                  original_jsonb=EXCLUDED.original_jsonb, replay_at=EXCLUDED.replay_at,
+                  is_synthetic=EXCLUDED.is_synthetic
                 WHERE replay_event_current.current_updated < EXCLUDED.current_updated
             """, values)
     connection.commit()
