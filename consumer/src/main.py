@@ -20,15 +20,20 @@ LIVE_TOPIC = os.environ.get("KAFKA_LIVE_TOPIC", "observatorio-usgs-live")
 REPLAY_TOPIC = os.environ.get("KAFKA_REPLAY_TOPIC", "observatorio-usgs-replay")
 
 
-async def serve() -> None:
-    consumer = AIOKafkaConsumer(
-        TOPIC,
-        LIVE_TOPIC,
-        REPLAY_TOPIC,
+def make_consumer(group_id: str = "observatorio-consumer", topics: tuple[str, ...] | None = None) -> AIOKafkaConsumer:
+    return AIOKafkaConsumer(
+        *(topics if topics is not None else (TOPIC, LIVE_TOPIC, REPLAY_TOPIC)),
         bootstrap_servers=BOOTSTRAP,
-        group_id="observatorio-consumer",
+        group_id=group_id,
+        # A new group must read records published while the consumer was starting.
+        # Existing committed positions still take precedence over this fallback.
+        auto_offset_reset="earliest",
         enable_auto_commit=False,
     )
+
+
+async def serve() -> None:
+    consumer = make_consumer()
     connection = connect()
     ensure_schema(connection)
     catalog = CountryCatalog()

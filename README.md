@@ -62,6 +62,14 @@ desconocidas permanecen como `null`/ND. Más detalle en
 
 ## Arranque local en Windows
 
+En una instalación nueva, el consumidor arranca después de Kafka y PostgreSQL
+y lee desde el primer offset disponible si su grupo aún no tiene posición
+confirmada. El productor puede publicar mientras termina de arrancar el
+consumidor. Para diagnosticar un desfase en una instalación existente, consulte
+[recuperación de EC2](docs/RECUPERACION-EC2.md) antes de tocar el estado del
+productor o los offsets: este ajuste no rebobina un grupo ya confirmado.
+
+
 Requisitos: Git, Docker Desktop con motor Linux y Compose v2, PowerShell,
 Python 3.12+ y Node.js 22.12+ con npm. Para instalar esta versión del proyecto:
 

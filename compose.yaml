@@ -108,7 +108,7 @@ services:
       - ./evidence:/evidence
       - ./frontend/public/datos/paises.geojson:/app/catalog/paises.geojson:ro
     depends_on:
-      producer:
+      kafka:
         condition: service_healthy
       postgres:
         condition: service_healthy
