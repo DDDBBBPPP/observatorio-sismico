@@ -45,7 +45,8 @@ enlace para descargarlo. Contiene la fecha de generación, el corte, los datos
 analíticos proyectados, los límites de Natural Earth y Plotly. Se puede abrir
 localmente y utilizar los mismos filtros y el mapa sin conexión. Es una
 instantánea de los datos del catálogo, sin credenciales de Jupyter ni
-PostgreSQL. El HTML generado se excluye de Git.
+PostgreSQL. «Live al generar» muestra la ingesta acumulada al crear el
+archivo. El HTML generado se excluye de Git.
 
 ## Operación en EC2
 
@@ -87,10 +88,11 @@ history_sql verify --years 2024 2025 2026
 
 ## Abrir el cuaderno en Colab
 
-El [enlace de Colab al cuaderno](https://colab.research.google.com/github/DDDBBBPPP/observatorio-sismico/blob/522166e1ed731b7f4d4eee1530adf940cda7b20a/analytics/notebooks/observatorio.ipynb)
+El [enlace de Colab al cuaderno](https://colab.research.google.com/github/DDDBBBPPP/observatorio-sismico/blob/c331f4f648cd1048191ca6694e4a8108779d024e/analytics/notebooks/observatorio.ipynb)
 abre el archivo desde GitHub. Colab arranca normalmente un runtime alojado
 por Google. Abrir el enlace por sí solo no proporciona los módulos que
 acompañan al cuaderno, la red privada de Compose ni acceso a PostgreSQL.
+La primera celda del cuaderno muestra también este aviso.
 
 Google documenta una opción de runtime local que usa un Jupyter propio
 y permite alcanzar una máquina remota mediante un túnel SSH a loopback.
