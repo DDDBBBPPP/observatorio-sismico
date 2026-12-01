@@ -60,14 +60,36 @@ IP pública **actual** de la instancia y el PEM autorizado:
 
 ```powershell
 $ssh = Join-Path $env:SystemRoot 'System32\OpenSSH\ssh.exe'
+$sshKeyscan = Join-Path $env:SystemRoot 'System32\OpenSSH\ssh-keyscan.exe'
+$sshKeygen = Join-Path $env:SystemRoot 'System32\OpenSSH\ssh-keygen.exe'
 $pem = 'C:\Users\David\Desktop\clave\labsuser.pem'
-$ec2 = 'ec2-user@IP_ACTUAL'
+$ip = 'IP_ACTUAL'
+$ec2 = "ec2-user@$ip"
+$scan = & $sshKeyscan -T 8 -t ed25519 $ip 2>$null
+if (-not $scan) { throw 'SSH no responde en la IP comprobada' }
+$fingerprint = $scan | & $sshKeygen -lf -
+$expected = 'SHA256:aUqh7w/+wCmuk1RrtOdHhpPkaPt35yqRnWp+YKChUZs'
+if ($fingerprint -notlike "*$expected*") { throw 'La huella SSH ha cambiado' }
+$known = Join-Path $env:TEMP 'observatorio-ec2-known_hosts'
+Set-Content -LiteralPath $known -Value $scan -Encoding ascii
 & $ssh -i $pem -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes `
+  -o "UserKnownHostsFile=$known" `
   -o ExitOnForwardFailure=yes -N -L '127.0.0.1:8888:127.0.0.1:8888' $ec2
 ```
 
-Abrir <http://127.0.0.1:8888/lab>, autenticarse con el token privado y abrir
-`observatorio.ipynb`. Ejecutar todas las celdas. La última muestra el enlace
+En **otra** ventana de PowerShell, repetir las definiciones de `$ssh`, `$pem`,
+`$ip`, `$ec2` y `$known` de arriba, y copiar el token al portapapeles sin
+mostrarlo:
+
+```powershell
+& $ssh -i $pem -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes `
+  -o "UserKnownHostsFile=$known" `
+  $ec2 'cat ~/.config/observatorio-analytics/jupyter-token' | Set-Clipboard
+```
+
+Abrir <http://127.0.0.1:8888/lab/tree/observatorio.ipynb>, autenticarse con
+el token privado y abrir `observatorio.ipynb`. Ejecutar todas las celdas. La
+última muestra el enlace
 **Descargar instantánea HTML** y la previsualización. El archivo de la EC2 está
 en `/home/ec2-user/observatorio-sismico/analytics/notebooks/observatorio-dashboard.html`.
 También puede copiarse con `scp` al PC para abrirlo sin Jupyter ni conexión.
