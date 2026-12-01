@@ -1,9 +1,31 @@
 # Atlas sísmico en Jupyter
 
 El cuaderno [`analytics/notebooks/observatorio.ipynb`](../analytics/notebooks/observatorio.ipynb)
-consulta PostgreSQL directamente como `observatorio_reader` y exporta un HTML
-autónomo, independiente de Angular y de los servicios web. La fecha UTC visible
-en el HTML identifica la ejecución de la que proceden sus datos.
+consulta PostgreSQL directamente como `observatorio_reader` **en Jupyter EC2**
+y exporta un HTML autónomo, independiente de Angular y de los servicios web.
+En Colab muestra una demostración de la última exportación pública. La fecha
+UTC visible en el HTML identifica la ejecución de la que proceden sus datos.
+
+## Dos modos del cuaderno
+
+La primera celda de código detecta el entorno y anuncia el modo **antes de
+importar `psycopg` o `dashboard.py`**:
+
+- **Jupyter privado de EC2:** al encontrar `PGHOST=postgres` y
+  `PGUSER=observatorio_reader`, muestra las consultas SQL de
+  [`dashboard.py`](../analytics/notebooks/dashboard.py), las ejecuta en una
+  transacción de solo lectura y exporta un HTML nuevo.
+- **Colab normal u otro entorno sin ese lector privado:** ejecuta una
+  **demostración con datos ya exportados; esta ejecución no consulta
+  PostgreSQL**. Lee los agregados del HTML público y muestra una tabla y un
+  enlace al dashboard. Si el sitio está temporalmente inaccesible, conserva
+  el enlace y explica el límite sin fallar por módulos ausentes. No instala
+  paquetes ni pide credenciales.
+
+En Colab normal **no se puede ejecutar el modo SQL contra la EC2** sin un
+runtime privado configurado aparte. No se ha configurado uno para la cuenta
+del profesor. La tabla de Colab procede del HTML público, no de una consulta
+nueva.
 
 El dashboard **solo consulta el histórico** con corte anterior al 1 de
 diciembre de 2026 a las 00:00 UTC. No se actualiza automáticamente con el
@@ -107,7 +129,7 @@ ni abrir Jupyter o PostgreSQL a Internet.
 ## Acceso del profesor
 
 - [Cuaderno en GitHub](https://github.com/DDDBBBPPP/observatorio-sismico/blob/feat/dashboard-jupyter-e/analytics/notebooks/observatorio.ipynb): muestra el código y las consultas.
-- [Abrir cuaderno en Colab](https://colab.research.google.com/github/DDDBBBPPP/observatorio-sismico/blob/feat/dashboard-jupyter-e/analytics/notebooks/observatorio.ipynb): permite leerlo; **el runtime normal de Colab no tiene acceso al PostgreSQL privado** de la EC2. No se ha configurado un runtime remoto para la cuenta del profesor.
+- [Abrir cuaderno en Colab](https://colab.research.google.com/github/DDDBBBPPP/observatorio-sismico/blob/feat/dashboard-jupyter-e/analytics/notebooks/observatorio.ipynb): permite ejecutar la demostración pública. **El runtime normal de Colab no tiene acceso al PostgreSQL privado** de la EC2.
 
 - [HTML público autónomo](https://atlas-sismico-historico-david-2026.springybunch6.chatgpt.site/): funciona aunque Learner Lab esté apagado. Es un sitio estático separado de Angular. Su fecha UTC indica la instantánea y no un flujo en directo.
 
@@ -137,6 +159,7 @@ Comprobaciones locales antes de desplegar:
 ```powershell
 python -m py_compile analytics/notebooks/dashboard.py tests/dashboard_e_snapshot.py
 node --check analytics/notebooks/dashboard.js
+python tests/observatorio_colab_mode.py
 python tests/dashboard_e_snapshot.py "$env:TEMP\observatorio-e-fixture.html"
 node tests/dashboard_e_visual.mjs "$env:TEMP\observatorio-e-fixture.html" "$env:TEMP\observatorio-e-visual"
 ```
