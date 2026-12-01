@@ -34,9 +34,10 @@ cambian si ha cambiado el conjunto histórico consultado.
 
 ## Qué consulta y cómo genera el HTML
 
-La primera celda de código muestra `SQL_EVENTS`, `SQL_AGGREGATES` y los límites
-UTC en milisegundos. La segunda ejecuta ambas consultas en la **misma
-transacción PostgreSQL de solo lectura y aislamiento repetible**. Comprueba
+En el modo EC2, la celda «Consultas SQL» muestra `SQL_EVENTS`,
+`SQL_AGGREGATES` y los límites UTC en milisegundos. La celda siguiente
+ejecuta ambas consultas en la **misma transacción PostgreSQL de solo lectura
+y aislamiento repetible**. Comprueba
 `current_user = observatorio_reader` antes de leer.
 
 - `SQL_EVENTS` extrae ID, fecha, magnitud, profundidad y posición de
