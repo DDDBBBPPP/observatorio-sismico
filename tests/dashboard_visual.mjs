@@ -102,15 +102,29 @@ try {
     const desktop = await screenshot("escritorio",1440,1000,false);
     const mobile = await screenshot("movil",390,844,true);
     assert.equal(desktop.count,mobile.count);
+    assert.match(await evaluate("document.getElementById('generated').textContent"),
+        /^Instantánea generada · \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC$/);
     const checks = await evaluate(`(() => {
         const s = JSON.parse(document.getElementById('snapshot').textContent);
         const world = document.getElementById('world');
-        return {total:s.events.historical.length, coverage:s.coverage.filter(r=>r[3]!=null).length,
-                decemberOutsideCutoff:document.getElementById('monthly').data.find(t=>t.name==='2026').y[11]===null,
+        const history = s.events.historical;
+        const monthly = document.getElementById('monthly').data;
+        return {total:history.length, coverage:s.coverage.filter(r=>r[3]!=null).length,
+                monthlyTotal:monthly.flatMap(t=>t.y).reduce((sum,n)=>sum+(n ?? 0),0),
+                magnitudeTotal:document.getElementById('magnitudes').data[0].x.length,
+                depthTotal:document.getElementById('depths').data[0].x.length,
+                depthExpected:history.filter(r=>r[3]!=null).length,
+                unassigned:Number(document.getElementById('unassigned-detail').textContent.split(' de ')[0].replace(/\\D/g,'')),
+                unassignedExpected:history.filter(r=>r[6]==null).length,
+                decemberOutsideCutoff:monthly.find(t=>t.name==='2026').y[11]===null,
                 mapPoints:world.data[1].x.length, mapType:world.data[1].type,
                 latitudeRange:world._fullLayout.yaxis.range};
     })()`);
     assert(checks.total > 0 && checks.coverage > 0 && checks.decemberOutsideCutoff);
+    assert.equal(checks.monthlyTotal,checks.total);
+    assert.equal(checks.magnitudeTotal,checks.total);
+    assert.equal(checks.depthTotal,checks.depthExpected);
+    assert.equal(checks.unassigned,checks.unassignedExpected);
     assert(checks.mapPoints > 0 && checks.mapPoints <= checks.total);
     assert.equal(checks.mapType,"scattergl");
     assert.deepEqual(checks.latitudeRange,[-90,90]);
@@ -158,7 +172,7 @@ try {
         c.value='live';c.dispatchEvent(new Event('change',{bubbles:true}));
         return document.getElementById('selection').textContent;
     })()`);
-    assert.match(live,/\bLive\b/);
+    assert.match(live,/\bLive al generar\b/);
     assert.deepEqual(exceptions,[]);
     assert.deepEqual(external,[]);
     console.log(JSON.stringify({desktop,mobile,...checks, externalRequests:external.length, errors:exceptions.length}));

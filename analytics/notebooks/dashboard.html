@@ -49,7 +49,7 @@
       <p id="coverage"></p>
     </header>
     <form id="filters" aria-label="Filtros del catálogo">
-      <label>Conjunto<select id="cohort"><option value="historical">Histórico</option><option value="live">Live</option><option value="replay">Replay</option></select></label>
+      <label>Conjunto<select id="cohort"><option value="historical">Histórico</option><option value="live">Live al generar</option><option value="replay">Replay</option></select></label>
       <label>Desde, UTC<input id="start" type="date"></label>
       <label>Hasta, UTC inclusive<input id="end" type="date"></label>
       <label>Magnitud mínima<input id="mag" type="number" step="0.1" value="4"></label>
@@ -72,7 +72,7 @@
       <section class="panel"><h2 id="countries-title"></h2><p class="hint">La cobertura de observación y catalogación varía por región. El ranking cuenta eventos asignados.</p><div id="countries" class="plot"></div></section>
       <section class="panel"><h2 id="world-title"></h2><p id="map-detail" class="hint"></p><div id="world" class="plot map"></div></section>
     </div>
-    <footer>Recuentos observados en el catálogo, con cobertura desigual. El riesgo sísmico requiere información adicional sobre amenaza, exposición y vulnerabilidad. «Sin país» incluye localizaciones marinas y puntos sin polígono asignado. Límites de Natural Earth.</footer>
+    <footer>Recuentos observados en el catálogo, con cobertura desigual. El riesgo sísmico requiere información adicional sobre amenaza, exposición y vulnerabilidad. «Sin país» indica un punto fuera de los polígonos terrestres de Natural Earth a escala 1:110.000.000. Incluye mar y zonas de tierra que esa escala omite.</footer>
   </main>
   <script id="snapshot" type="application/json"><!-- DASHBOARD_DATA --></script>
   <script>/* DASHBOARD_SCRIPT */</script>

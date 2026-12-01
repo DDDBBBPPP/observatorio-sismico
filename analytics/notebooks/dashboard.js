@@ -3,7 +3,7 @@
 const snapshot = JSON.parse(document.getElementById("snapshot").textContent);
 const byId = id => document.getElementById(id);
 const set = (id, value) => { byId(id).textContent = value; };
-const names = {historical: "Histórico", live: "Live", replay: "Replay"};
+const names = {historical: "Histórico", live: "Live al generar", replay: "Replay"};
 const monthLabels = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 const integer = new Intl.NumberFormat("es-ES", {useGrouping: "always"});
 const decimal = new Intl.NumberFormat("es-ES", {maximumFractionDigits: 2});
@@ -19,7 +19,7 @@ const plotConfig = {responsive: true, displaylogo: false, displayModeBar: false}
 const colors = ["#087487", "#ad471c", "#624fa4"];
 
 set("cutoff", `Corte histórico exclusivo · ${labelTime(cutoff)}`);
-set("generated", `Generado · ${labelTime(snapshot.generated_at)}`);
+set("generated", `Instantánea generada · ${labelTime(snapshot.generated_at)}`);
 
 function showCoverage() {
     const years = snapshot.years.map(year => {
