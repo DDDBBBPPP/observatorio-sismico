@@ -1,7 +1,7 @@
 # Diagnóstico y recuperación de la ingesta en EC2
 
-Ejecutar desde `/home/ec2-user/observatorio-sismico`. No se ha ejecutado aún
-en la EC2. La última IP conocida puede cambiar. No borrar volúmenes ni
+Ejecutar desde `/home/ec2-user/observatorio-sismico`. La última IP conocida
+puede cambiar. No borrar volúmenes ni
 `originals/state.json` sin diagnóstico; no imprimir `.env`.
 
 ## 1. Medir antes de intervenir
@@ -73,6 +73,54 @@ es una ventana móvil: una nueva respuesta no reconstruye exactamente la
 respuesta anterior ni permite inferir cuántas revisiones ocurrieron antes.
 
 ## 2. Recuperar solo según el diagnóstico
+
+### Primer lote del 30 de noviembre de 2026
+
+`tools/recover_live_batch.py` se limita al run
+`run-cd2b302cdc824c85a0846139844051cd` y a los offsets 0–273 de la partición 0
+de `observatorio-usgs-live`. `capture` obtiene las claves y valores originales
+por asignación directa de la partición y con los commits deshabilitados.
+`apply` usa la persistencia `live_feed` en una sola transacción y comprueba
+los 274 pares, los 255 IDs nuevos y las 19 revisiones vigentes antes de
+confirmarla. Una repetición tras una recuperación completa valida el lote
+y devuelve `already_recovered`. Una recuperación parcial aborta.
+
+1. Comprobar el espacio en disco y crear un directorio privado de respaldo
+   fuera del repositorio. Guardar un `pg_dump --format=custom`, comprobar
+   su índice con `pg_restore --list` y copiar el `response.json` de ese run.
+   Conservar también una copia de `state.json`.
+2. Desde el directorio de Compose, cargar el código revisado en `runner` y
+   usar `backup` para el directorio privado. Capturar y verificar las copias.
+
+   ```bash
+   docker compose exec -T consumer python -B -c "$runner" capture </dev/null > "$backup/kafka-live-0-273.json"
+   (cd "$backup" && sha256sum postgres.dump response.json state.json kafka-live-0-273.json > SHA256SUMS && sha256sum -c SHA256SUMS)
+   ```
+
+3. Restaurar el volcado con `pg_restore --exit-on-error --single-transaction`
+   en una base aislada. Ejecutar el mismo script con la imagen del consumidor
+   conectada exclusivamente a esa base y con el catálogo de países y el
+   original montados en modo de solo lectura. Montar el original en
+   `/evidence/002-ingesta-usgs-persistencia/originals/<run_id>/response.json`.
+   Pasar el archivo Kafka por stdin en cada una de las tres comprobaciones,
+   `apply`, `verify` y un segundo `apply`. Deben devolver respectivamente
+   `applied`, `verified` y `already_recovered`, con el mismo estado final.
+4. Verificar de nuevo los hashes y el original de producción. Solo si el
+   ensayo pasa, ejecutar `apply` en producción y comprobar el resultado.
+
+   ```bash
+   docker compose exec -T consumer python -B -c "$runner" apply < "$backup/kafka-live-0-273.json"
+   docker compose exec -T consumer python -B -c "$runner" verify --api-url http://api:8000 < "$backup/kafka-live-0-273.json"
+   docker compose exec -T kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server kafka:9092 --describe --group observatorio-consumer
+   ```
+
+   Revisar los incrementos de versiones e IDs frente al inicio de la
+   transacción, el lag y la cuarentena. La ingesta sigue activa y los
+   totales acumulados pueden avanzar durante las comprobaciones. Si una
+   comprobación falla, detenerse antes de la fase siguiente y conservar los
+   informes y las copias.
+
+### Recuperación general mediante el grupo Kafka
 
 Primero aplicar el commit de ingesta y construir el consumidor. Si Kafka aún
 retiene los mensajes ausentes y sus `original_reference` siguen presentes y
