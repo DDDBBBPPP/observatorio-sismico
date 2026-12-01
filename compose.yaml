@@ -187,6 +187,7 @@ services:
       - "127.0.0.1:8888:8888"
     volumes:
       - ./analytics/notebooks:/home/jovyan/work
+      - ./frontend/public/datos/paises.geojson:/home/jovyan/observatorio-data/paises.geojson:ro
     depends_on:
       analytics-init:
         condition: service_completed_successfully
