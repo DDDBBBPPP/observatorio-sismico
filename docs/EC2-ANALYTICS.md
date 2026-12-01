@@ -51,6 +51,10 @@ continúa visible. El archivo generado está excluido de Git.
 4. Abrir el túnel SSH a la IP recién comprobada, manteniendo la ventana de
    PowerShell abierta mientras se usa Jupyter.
 
+En la comprobación del **1 de diciembre de 2026**, la IP observada fue
+`54.237.214.108`; el servicio SSH presentó la huella indicada. Esta IP es
+solo el dato de aquella sesión, no una dirección permanente.
+
 Jupyter escucha solo en `127.0.0.1:8888` de la EC2. Desde PowerShell, con la
 IP pública **actual** de la instancia y el PEM autorizado:
 
@@ -91,14 +95,20 @@ cuaderno. Ejecutar el cuaderno en la EC2 no actualiza por sí solo esta URL.
 ## Verificación de la integración
 
 El 1 de diciembre de 2026 se ejecutó el cuaderno en la EC2 como
-`observatorio_reader`. La instantánea quedó fechada **21:00:47 UTC** y produjo
+`observatorio_reader`. La instantánea de entrega quedó fechada **22:54:48 UTC** y produjo
 14.175, 18.302 y 14.969 IDs para 2024, 2025 y enero–noviembre de 2026.
 La referencia SQL enero–noviembre de 2025 fue **17.025**. Las categorías de
 magnitud y profundidad sumaron el total de cada periodo; hubo **0**
 profundidades nulas en los tres años. La muestra contiene 360 posiciones
 reales por año. La salida completa del cuaderno ejecutado se conservó en
-`/tmp/observatorio-ejecutado.ipynb` dentro del contenedor Jupyter durante la
-verificación.
+`/tmp/observatorio-entrega-ejecutado.ipynb` dentro del contenedor Jupyter
+durante la verificación. El SHA-256 del HTML exportado y descargado fue
+`856a499ec4fc83ededd2ee77b104f156faaee6ed805eeaa895aa02fcef31b1db`.
+El JSON publicado en la URL pública coincidió con el de esa exportación.
+
+Después de la ejecución se observaron **35 checkpoints**, **47.446 IDs
+históricos**, **719 IDs live** y los seis servicios sanos. El live varía de
+forma independiente; no forma parte del HTML histórico.
 
 Comprobaciones locales antes de desplegar:
 
