@@ -94,4 +94,4 @@ def export(snapshot, destination=Path("observatorio-dashboard.html")):
         os.replace(temporary, destination)
     finally:
         temporary.unlink(missing_ok=True)
-    return destination, html
+    return destination
