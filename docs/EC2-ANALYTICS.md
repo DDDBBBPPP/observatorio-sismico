@@ -5,6 +5,11 @@ consulta PostgreSQL directamente como `observatorio_reader` y exporta un HTML
 autónomo, independiente de Angular y de los servicios web. La fecha UTC visible
 en el HTML identifica la ejecución de la que proceden sus datos.
 
+El dashboard **solo consulta el histórico** con corte anterior al 1 de
+diciembre de 2026 a las 00:00 UTC. No se actualiza automáticamente con el
+flujo live de Kafka. Una nueva ejecución cambia la fecha UTC; sus cifras solo
+cambian si ha cambiado el conjunto histórico consultado.
+
 ## Qué consulta y cómo genera el HTML
 
 La primera celda de código muestra `SQL_EVENTS`, `SQL_AGGREGATES` y los límites
@@ -35,7 +40,16 @@ solo después de construirlo. Si PostgreSQL está apagado, el cuaderno falla y
 el último HTML exportado permanece como instantánea anterior; su fecha UTC
 continúa visible. El archivo generado está excluido de Git.
 
-## Abrir Jupyter y descargar la instantánea
+## Arrancar Learner Lab y abrir Jupyter
+
+1. Iniciar **Learner Lab** y esperar a que el laboratorio esté listo.
+2. En la consola EC2, comprobar que `bastion-sismico` figura como **running**
+   y copiar su **IP pública actual**. Puede cambiar cada vez que se inicia.
+3. Confirmar la huella ED25519 esperada de la instancia antes de conectar:
+   `SHA256:aUqh7w/+wCmuk1RrtOdHhpPkaPt35yqRnWp+YKChUZs`. Si difiere,
+   detenerse y revisar la instancia.
+4. Abrir el túnel SSH a la IP recién comprobada, manteniendo la ventana de
+   PowerShell abierta mientras se usa Jupyter.
 
 Jupyter escucha solo en `127.0.0.1:8888` de la EC2. Desde PowerShell, con la
 IP pública **actual** de la instancia y el PEM autorizado:
@@ -55,9 +69,24 @@ en `/home/ec2-user/observatorio-sismico/analytics/notebooks/observatorio-dashboa
 También puede copiarse con `scp` al PC para abrirlo sin Jupyter ni conexión.
 En este clon, la ruta es `C:\Users\David\Desktop\observatorio-sismico\analytics\notebooks\observatorio-dashboard.html`.
 
+El cuaderno editable ya está en el clon en
+`C:\Users\David\Desktop\observatorio-sismico\analytics\notebooks\observatorio.ipynb`.
+Puede abrirse como archivo en VS Code o Jupyter para leer su código. Para
+**ejecutarlo contra PostgreSQL**, usar el Jupyter privado de la EC2.
+
 El token no se guarda en Git. En la EC2 permanece en
 `~/.config/observatorio-analytics/jupyter-token`; no debe pegarse en informes
 ni abrir Jupyter o PostgreSQL a Internet.
+
+## Acceso del profesor
+
+- [Cuaderno en GitHub](https://github.com/DDDBBBPPP/observatorio-sismico/blob/feat/dashboard-jupyter-e/analytics/notebooks/observatorio.ipynb): muestra el código y las consultas.
+- [Abrir cuaderno en Colab](https://colab.research.google.com/github/DDDBBBPPP/observatorio-sismico/blob/feat/dashboard-jupyter-e/analytics/notebooks/observatorio.ipynb): permite leerlo; **el runtime normal de Colab no tiene acceso al PostgreSQL privado** de la EC2. No se ha configurado un runtime remoto para la cuenta del profesor.
+
+- [HTML público autónomo](https://atlas-sismico-historico-david-2026.springybunch6.chatgpt.site/): funciona aunque Learner Lab esté apagado. Es un sitio estático separado de Angular. Su fecha UTC indica la instantánea y no un flujo en directo.
+
+El HTML público se actualiza **solo al publicar una nueva exportación** del
+cuaderno. Ejecutar el cuaderno en la EC2 no actualiza por sí solo esta URL.
 
 ## Verificación de la integración
 
@@ -84,6 +113,7 @@ Después de descargar el HTML real:
 
 ```powershell
 node tests/dashboard_e_visual.mjs analytics/notebooks/observatorio-dashboard.html docs/capturas
+node tests/dashboard_e_visual.mjs 'https://atlas-sismico-historico-david-2026.springybunch6.chatgpt.site/' "$env:TEMP\atlas-sismico-publico"
 ```
 
 Esta prueba abre Chrome a 1440, 850 y 390 px, guarda capturas completas y
@@ -91,3 +121,5 @@ comprueba selector con teclado, comparación, barras, tooltip, zoom, ampliación
 Escape, retorno de foco, ausencia de desbordamiento horizontal, errores de
 JavaScript y peticiones externas. El HTML real tuvo **0** peticiones externas.
 Se permite desplazamiento vertical para conservar las barras legibles.
+La URL pública se verificó con HTTP anónimo y Chrome en incógnito, también a
+390 px; respondió sin inicio de sesión y sin peticiones a otros dominios.

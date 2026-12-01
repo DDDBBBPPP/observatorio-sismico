@@ -8,10 +8,14 @@ import {setTimeout as delay} from "node:timers/promises";
 import {pathToFileURL} from "node:url";
 
 const chromePath = "C:/Program Files/Google/Chrome/Application/chrome.exe";
-const target = resolve(process.argv[2] || "analytics/notebooks/observatorio-dashboard.html");
+const targetInput = process.argv[2] || "analytics/notebooks/observatorio-dashboard.html";
+const remote = /^https?:\/\//.test(targetInput);
+const target = remote ? targetInput : resolve(targetInput);
 const output = resolve(process.argv[3] || "design-proposals");
 await mkdir(output,{recursive:true});
-const source=await readFile(target,"utf8");
+const response=remote ? await fetch(target) : null;
+if(response) assert.equal(response.status,200,"public URL must be anonymous and reachable");
+const source=remote ? await response.text() : await readFile(target,"utf8");
 const embedded=source.match(/<script id="data" type="application\/json">(.*?)<\/script>/s);
 assert(embedded,"snapshot data missing");
 const snapshot=JSON.parse(embedded[1]);
@@ -23,7 +27,7 @@ const profile = await mkdtemp(join(tempRoot, "observatorio-e-chrome-"));
 const chrome = spawn(chromePath, [
     "--headless=new", "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=0",
     `--user-data-dir=${profile}`, "--disable-background-networking", "--disable-extensions",
-    "--no-first-run", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "about:blank"
+    "--no-first-run", "--incognito", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "about:blank"
 ], {windowsHide:true, stdio:"ignore"});
 
 let spawnError, socket, sequence = 0;
@@ -54,7 +58,7 @@ async function evaluate(expression) {
 }
 async function view(name,width,height,mobile) {
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile});
-    await send("Page.navigate",{url:pathToFileURL(target).href});
+    await send("Page.navigate",{url:remote?target:pathToFileURL(target).href});
     await until(()=>evaluate(`document.readyState==='complete' && document.querySelectorAll('#normal-map .point').length===${snapshot.points[2025].length}`),name);
     const layout=await evaluate(`({viewport:innerWidth,scrollWidth:document.documentElement.scrollWidth,
         height:document.documentElement.scrollHeight,count:document.getElementById('count').textContent,
@@ -85,7 +89,8 @@ try {
             if(message.error) item.fail(new Error(message.error.message)); else item.ok(message.result);
         }
         if(message.method==="Runtime.exceptionThrown") exceptions.push(message.params.exceptionDetails.text);
-        if(message.method==="Network.requestWillBeSent" && /^https?:/.test(message.params.request.url)) external.push(message.params.request.url);
+        if(message.method==="Network.requestWillBeSent" && /^https?:/.test(message.params.request.url) &&
+            (!remote || new URL(message.params.request.url).origin!==new URL(target).origin)) external.push(message.params.request.url);
     });
     await new Promise((ok,fail)=>{socket.addEventListener("open",ok,{once:true});socket.addEventListener("error",fail,{once:true});});
     await send("Page.enable"); await send("Runtime.enable"); await send("Network.enable");
@@ -175,7 +180,7 @@ try {
     assert.equal(exitFocus,'expand-map');
     assert.deepEqual(exceptions,[]);
     assert.deepEqual(external,[]);
-    console.log(JSON.stringify({desktop,intermediate,mobile,initial,mobileExpanded,yearChange,cutoffChange,cutoffBars,zoomResult,hoverText,expanded,escapeClosed:true,externalRequests:external.length,errors:exceptions.length}));
+    console.log(JSON.stringify({remote,incognito:true,desktop,intermediate,mobile,initial,mobileExpanded,yearChange,cutoffChange,cutoffBars,zoomResult,hoverText,expanded,escapeClosed:true,externalRequests:external.length,errors:exceptions.length}));
 } finally {
     socket?.close();
     if(chrome.exitCode===null && chrome.pid) {
