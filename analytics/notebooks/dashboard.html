@@ -19,9 +19,9 @@
     .panel, .metric, form { min-width:0; border:1px solid var(--line); background:var(--white); border-radius:14px; }
     form { margin-top:18px; padding:16px; display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:12px; align-items:end; }
     form label { display:grid; min-width:0; gap:4px; font-size:13px; font-weight:650; }
-    input, select, button { height:39px; min-width:0; border:1px solid #aebfc6; border-radius:8px; background:#fff; color:var(--ink); font:inherit; padding:6px 8px; width:100%; }
-    input:focus-visible, select:focus-visible, button:focus-visible { outline:2px solid #117985; outline-offset:2px; }
-    button { border-color:#81a2ad; color:var(--blue); cursor:pointer; font-weight:650; }
+    form :is(input, select, button) { height:39px; min-width:0; border:1px solid #aebfc6; border-radius:8px; background:#fff; color:var(--ink); font:inherit; padding:6px 8px; width:100%; }
+    form :is(input, select, button):focus-visible { outline:2px solid #117985; outline-offset:2px; }
+    form button { border-color:#81a2ad; color:var(--blue); cursor:pointer; font-weight:650; }
     #reset { grid-column:1; }
     #selection { grid-column:2/-1; margin:4px 0; align-self:center; font-size:13px; color:var(--muted); }
     .metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:14px 0; }
@@ -72,7 +72,7 @@
       <section class="panel"><h2 id="countries-title"></h2><p class="hint">La cobertura de observación y catalogación varía por región. El ranking cuenta eventos asignados.</p><div id="countries" class="plot"></div></section>
       <section class="panel"><h2 id="world-title"></h2><p id="map-detail" class="hint"></p><div id="world" class="plot map"></div></section>
     </div>
-    <footer>Recuentos observados en el catálogo, con cobertura desigual. El riesgo sísmico requiere información adicional sobre amenaza, exposición y vulnerabilidad. «Sin país» incluye localizaciones marinas y puntos sin polígono asignado.</footer>
+    <footer>Recuentos observados en el catálogo, con cobertura desigual. El riesgo sísmico requiere información adicional sobre amenaza, exposición y vulnerabilidad. «Sin país» incluye localizaciones marinas y puntos sin polígono asignado. Límites de Natural Earth.</footer>
   </main>
   <script id="snapshot" type="application/json"><!-- DASHBOARD_DATA --></script>
   <script>/* DASHBOARD_SCRIPT */</script>
