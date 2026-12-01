@@ -110,9 +110,19 @@ try {
     await send('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowUp',code:'ArrowUp',windowsVirtualKeyCode:38});
     await send('Input.dispatchKeyEvent',{type:'keyUp',key:'ArrowUp',code:'ArrowUp',windowsVirtualKeyCode:38});
     await until(()=>evaluate(`document.getElementById('count').textContent==='${formatted(snapshot.stats[2024].count)}'`),'keyboard year selection');
+    const focusStyle=await evaluate(`(() => {const e=document.getElementById('year');
+        return {visible:e.matches(':focus-visible'),outline:getComputedStyle(e).outlineWidth};})()`);
+    assert(focusStyle.visible && parseFloat(focusStyle.outline)>=3,`year focus is not visible: ${JSON.stringify(focusStyle)}`);
     await send('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowDown',code:'ArrowDown',windowsVirtualKeyCode:40});
     await send('Input.dispatchKeyEvent',{type:'keyUp',key:'ArrowDown',code:'ArrowDown',windowsVirtualKeyCode:40});
     await until(()=>evaluate(`document.getElementById('count').textContent==='${formatted(snapshot.stats[2025].count)}'`),'keyboard year restoration');
+    const mobileExpanded=await evaluate(`(() => {document.getElementById('expand-map').click();
+        return {open:document.getElementById('map-dialog').open,
+                points:document.querySelectorAll('#large-map .point').length};})()`);
+    assert.deepEqual(mobileExpanded,{open:true,points:snapshot.points[2025].length});
+    await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+    await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+    await until(()=>evaluate("!document.getElementById('map-dialog').open && document.activeElement.id==='expand-map'"),'mobile Escape and focus');
     await send("Emulation.setDeviceMetricsOverride",{width:1440,height:900,deviceScaleFactor:1,mobile:false});
     const hoverTarget=await evaluate(`(() => {
         for (const point of document.querySelectorAll('#normal-map .point')) {
@@ -165,7 +175,7 @@ try {
     assert.equal(exitFocus,'expand-map');
     assert.deepEqual(exceptions,[]);
     assert.deepEqual(external,[]);
-    console.log(JSON.stringify({desktop,intermediate,mobile,initial,yearChange,cutoffChange,cutoffBars,zoomResult,hoverText,expanded,escapeClosed:true,externalRequests:external.length,errors:exceptions.length}));
+    console.log(JSON.stringify({desktop,intermediate,mobile,initial,mobileExpanded,yearChange,cutoffChange,cutoffBars,zoomResult,hoverText,expanded,escapeClosed:true,externalRequests:external.length,errors:exceptions.length}));
 } finally {
     socket?.close();
     if(chrome.exitCode===null && chrome.pid) {
