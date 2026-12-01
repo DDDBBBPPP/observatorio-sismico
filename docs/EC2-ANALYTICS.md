@@ -1,124 +1,93 @@
-# Cuadro de mando del catálogo en Jupyter
+# Atlas sísmico en Jupyter
 
-El cuaderno `analytics/notebooks/observatorio.ipynb` consulta directamente
-`postgres:5432` con `observatorio_reader`. Permite explorar histórico, live
-acumulado y replay por separado. El corte histórico exclusivo es el
-**1 de diciembre de 2026 a las 00:00 UTC**. [Diseño y cobertura](COBERTURA-HISTORICA.md)
+El cuaderno [`analytics/notebooks/observatorio.ipynb`](../analytics/notebooks/observatorio.ipynb)
+consulta PostgreSQL directamente como `observatorio_reader` y exporta un HTML
+autónomo, independiente de Angular y de los servicios web. La fecha UTC visible
+en el HTML identifica la ejecución de la que proceden sus datos.
 
-## Acceder por SSH
+## Qué consulta y cómo genera el HTML
 
-El perfil `analytics` deja Jupyter en `127.0.0.1:8888` de la EC2. Kafka y
-PostgreSQL se comunican por la red de Compose. Usar la IP pública actual de
-la instancia y la clave autorizada. En PowerShell del PC:
+La primera celda de código muestra `SQL_EVENTS`, `SQL_AGGREGATES` y los límites
+UTC en milisegundos. La segunda ejecuta ambas consultas en la **misma
+transacción PostgreSQL de solo lectura y aislamiento repetible**. Comprueba
+`current_user = observatorio_reader` antes de leer.
+
+- `SQL_EVENTS` extrae ID, fecha, magnitud, profundidad y posición de
+  `analytics_history.event_current`, que conserva la última versión por ID.
+- `SQL_AGGREGATES` calcula en PostgreSQL los cuatro KPI y los intervalos de
+  magnitud y profundidad con **todos** los registros del periodo. Calcula
+  también el total de enero–noviembre de 2025 para comparar con 2026.
+- 2024 y 2025 son años completos. 2026 termina **antes** del 1 de diciembre
+  de 2026 a las 00:00 UTC. Solo se incluyen terremotos M ≥4.
+- `build_snapshot` impide exportar si las categorías no suman los totales o
+  si el número de filas extraídas difiere de los agregados SQL. La profundidad
+  nula tiene una categoría propia; la mediana usa las profundidades conocidas.
+- El mapa usa hasta **360 posiciones reales por año**, seleccionadas por el
+  menor SHA-256 del ID. El criterio es determinista e independiente de la
+  posición; muestra lugares, **no la densidad exacta** del catálogo. La
+  diferencia entre muestra del mapa y total de KPI/barras aparece junto al
+  mapa. Tamaño codifica magnitud; color codifica profundidad.
+
+La última celda incrusta estos resultados y los límites de Natural Earth en
+`analytics/notebooks/observatorio-dashboard.html`. Incluye CSS y JavaScript,
+sin peticiones externas. La exportación reemplaza el archivo de forma atómica
+solo después de construirlo. Si PostgreSQL está apagado, el cuaderno falla y
+el último HTML exportado permanece como instantánea anterior; su fecha UTC
+continúa visible. El archivo generado está excluido de Git.
+
+## Abrir Jupyter y descargar la instantánea
+
+Jupyter escucha solo en `127.0.0.1:8888` de la EC2. Desde PowerShell, con la
+IP pública **actual** de la instancia y el PEM autorizado:
 
 ```powershell
 $ssh = Join-Path $env:SystemRoot 'System32\OpenSSH\ssh.exe'
-$pem = 'C:\ruta\labsuser.pem'
+$pem = 'C:\Users\David\Desktop\clave\labsuser.pem'
 $ec2 = 'ec2-user@IP_ACTUAL'
-& $ssh -i $pem -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ExitOnForwardFailure=yes `
-  -N -L '127.0.0.1:8888:127.0.0.1:8888' $ec2
-```
-
-Abrir [JupyterLab](http://127.0.0.1:8888/lab) y autenticarse con el token
-privado. En esta EC2 el token está en
-`~/.config/observatorio-analytics/jupyter-token`. Se puede obtener desde
-otra sesión de PowerShell que tenga definidas las mismas variables:
-
-```powershell
 & $ssh -i $pem -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes `
-  $ec2 'cat ~/.config/observatorio-analytics/jupyter-token' | Set-Clipboard
+  -o ExitOnForwardFailure=yes -N -L '127.0.0.1:8888:127.0.0.1:8888' $ec2
 ```
 
-Abrir `observatorio.ipynb` y ejecutar todas las celdas. La consulta SQL usa una
-instantánea de solo lectura y cada conjunto cuenta la última versión por ID de
-su propia tabla. Las fechas de filtro de la interfaz se interpretan en UTC y
-la fecha final incluye ese día. La profundidad usa kilómetros. Un filtro de
-profundidad excluye valores ausentes y la mediana usa solo profundidades
-conocidas. El mapa muestra hasta 6.500 puntos muestreados de forma
-determinista. Los indicadores y los demás gráficos usan todas las filas
-filtradas. Los datos describen el catálogo observado.
+Abrir <http://127.0.0.1:8888/lab>, autenticarse con el token privado y abrir
+`observatorio.ipynb`. Ejecutar todas las celdas. La última muestra el enlace
+**Descargar instantánea HTML** y la previsualización. El archivo de la EC2 está
+en `/home/ec2-user/observatorio-sismico/analytics/notebooks/observatorio-dashboard.html`.
+También puede copiarse con `scp` al PC para abrirlo sin Jupyter ni conexión.
+En este clon, la ruta es `C:\Users\David\Desktop\observatorio-sismico\analytics\notebooks\observatorio-dashboard.html`.
 
-## Exportar HTML
+El token no se guarda en Git. En la EC2 permanece en
+`~/.config/observatorio-analytics/jupyter-token`; no debe pegarse en informes
+ni abrir Jupyter o PostgreSQL a Internet.
 
-Al ejecutar el cuaderno se genera `observatorio-dashboard.html` y aparece un
-enlace para descargarlo. Contiene la fecha de generación, el corte, los datos
-analíticos proyectados, los límites de Natural Earth y Plotly. Se puede abrir
-localmente y utilizar los mismos filtros y el mapa sin conexión. Es una
-instantánea de los datos del catálogo, sin credenciales de Jupyter ni
-PostgreSQL. «Live al generar» muestra la ingesta acumulada al crear el
-archivo. El HTML generado se excluye de Git.
+## Verificación de la integración
 
-## Operación en EC2
+El 1 de diciembre de 2026 se ejecutó el cuaderno en la EC2 como
+`observatorio_reader`. La instantánea quedó fechada **21:00:47 UTC** y produjo
+14.175, 18.302 y 14.969 IDs para 2024, 2025 y enero–noviembre de 2026.
+La referencia SQL enero–noviembre de 2025 fue **17.025**. Las categorías de
+magnitud y profundidad sumaron el total de cada periodo; hubo **0**
+profundidades nulas en los tres años. La muestra contiene 360 posiciones
+reales por año. La salida completa del cuaderno ejecutado se conservó en
+`/tmp/observatorio-ejecutado.ipynb` dentro del contenedor Jupyter durante la
+verificación.
 
-La EC2 usa archivos privados con permisos `0600`, fuera del clon, en
-`~/.config/observatorio-analytics`. `reader.env` proporciona la credencial
-del lector y `jupyter.compose.yaml` monta el token de solo lectura y configura
-la comprobación de salud autenticada. El `.env` original de la EC2 sigue
-aportando la configuración del proyecto. Invocar Compose desde el clon:
-
-```bash
-private="$HOME/.config/observatorio-analytics"
-analytics() {
-  env -u ANALYTICS_READONLY_PASSWORD -u OBSERVATORIO_JUPYTER_TOKEN_PATH docker compose \
-    --env-file "$PWD/.env" --env-file "$private/reader.env" \
-    -f "$PWD/compose.yaml" -f "$private/jupyter.compose.yaml" --profile analytics "$@"
-}
-analytics config --quiet
-analytics build jupyter
-analytics up -d --no-deps --no-build --pull never --wait jupyter
-analytics exec -T jupyter jupyter nbconvert --to notebook --execute \
-  /home/jovyan/work/observatorio.ipynb --output-dir=/tmp --output=observatorio-ejecutado \
-  --ExecutePreprocessor.timeout=120
-```
-
-En una instalación nueva, ejecutar `analytics-init` antes de Jupyter para
-crear el rol de lectura. El importador histórico concede `USAGE` y `SELECT`
-en las relaciones analíticas previstas. Para cargar o reanudar, definir
-`$archive` según [el procedimiento de cobertura](COBERTURA-HISTORICA.md):
-
-```bash
-history_sql() {
-  docker compose run -T --rm --no-deps \
-    -v "$PWD/tools:/operator/tools:ro" -v "$PWD/analytics/history.sql:/operator/analytics/history.sql:ro" \
-    -v "$archive:/catalog:ro" consumer python -B /operator/tools/load_analytics_history.py "$1" /catalog "${@:2}"
-}
-history_sql load --years 2024 2025 2026 --max-intervals 4
-history_sql verify --years 2024 2025 2026
-```
-
-## Abrir el cuaderno en Colab
-
-El [enlace de Colab al cuaderno](https://colab.research.google.com/github/DDDBBBPPP/observatorio-sismico/blob/c331f4f648cd1048191ca6694e4a8108779d024e/analytics/notebooks/observatorio.ipynb)
-abre el archivo desde GitHub. Colab arranca normalmente un runtime alojado
-por Google. Abrir el enlace por sí solo no proporciona los módulos que
-acompañan al cuaderno, la red privada de Compose ni acceso a PostgreSQL.
-La primera celda del cuaderno muestra también este aviso.
-
-Google documenta una opción de runtime local que usa un Jupyter propio
-y permite alcanzar una máquina remota mediante un túnel SSH a loopback.
-Podría ensayarse en una instancia de Jupyter separada, con token propio,
-ficheros mínimos y WebSocket restringido al origen exacto
-`https://colab.research.google.com`. El runtime ejecuta el código del
-cuaderno en el servidor y Google indica que los resultados de las celdas
-pueden guardarse en Drive por defecto. El Jupyter de EC2 se usa actualmente
-desde su interfaz privada por SSH. La conexión de Colab al runtime de EC2
-todavía requiere una prueba de compatibilidad y aislamiento de extremo a
-extremo. [Runtimes locales de Colab](https://research.google.com/colaboratory/local-runtimes.html)
-
-## Prueba visual reproducible
-
-Con Node.js 22 o superior, Chromium y el HTML descargado, ejecutar:
+Comprobaciones locales antes de desplegar:
 
 ```powershell
-node tests/dashboard_visual.mjs $chrome $html $report
+python -m py_compile analytics/notebooks/dashboard.py tests/dashboard_e_snapshot.py
+node --check analytics/notebooks/dashboard.js
+python tests/dashboard_e_snapshot.py "$env:TEMP\observatorio-e-fixture.html"
+node tests/dashboard_e_visual.mjs "$env:TEMP\observatorio-e-fixture.html" "$env:TEMP\observatorio-e-visual"
 ```
 
-La prueba captura escritorio de 1.440 px y móvil de 390 px, verifica que no
-haya desbordamiento horizontal, comprueba los filtros, el mes excluido por el
-corte, el mapa y el estado vacío. Registra también si el HTML realiza alguna
-solicitud HTTP externa.
+Después de descargar el HTML real:
 
-La prueba del catálogo completo mostró 47.446 IDs en los dos tamaños. Pasaron
-los filtros de periodo, magnitud, profundidad y país, el restablecimiento, el
-cambio a live y el zoom del mapa. El HTML abrió sin errores de JavaScript y
-con cero solicitudes HTTP externas. La prueba móvil usa emulación de Chromium.
+```powershell
+node tests/dashboard_e_visual.mjs analytics/notebooks/observatorio-dashboard.html docs/capturas
+```
+
+Esta prueba abre Chrome a 1440, 850 y 390 px, guarda capturas completas y
+comprueba selector con teclado, comparación, barras, tooltip, zoom, ampliación,
+Escape, retorno de foco, ausencia de desbordamiento horizontal, errores de
+JavaScript y peticiones externas. El HTML real tuvo **0** peticiones externas.
+Se permite desplazamiento vertical para conservar las barras legibles.
