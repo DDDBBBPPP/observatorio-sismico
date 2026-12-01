@@ -22,7 +22,7 @@
     form :is(input, select, button) { height:39px; min-width:0; border:1px solid #aebfc6; border-radius:8px; background:#fff; color:var(--ink); font:inherit; padding:6px 8px; width:100%; }
     form :is(input, select, button):focus-visible { outline:2px solid #117985; outline-offset:2px; }
     form button { border-color:#81a2ad; color:var(--blue); cursor:pointer; font-weight:650; }
-    #reset { grid-column:1; }
+    #reset-filters { grid-column:1; }
     #selection { grid-column:2/-1; margin:4px 0; align-self:center; font-size:13px; color:var(--muted); }
     .metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:14px 0; }
     .metric { padding:15px 16px; }
@@ -36,7 +36,7 @@
     .empty { color:var(--muted); display:grid; place-items:center; min-height:200px; text-align:center; }
     footer { margin-top:20px; color:var(--muted); font-size:13px; }
     @media (max-width:1060px) { form { grid-template-columns:repeat(4,minmax(0,1fr)); } }
-    @media (max-width:700px) { main { padding-top:12px; } form { grid-template-columns:repeat(2,minmax(0,1fr)); } .metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } .viz { grid-template-columns:minmax(0,1fr); } .map { min-height:280px; } }
+    @media (max-width:700px) { main { padding-top:12px; } form { grid-template-columns:repeat(2,minmax(0,1fr)); } .metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } .viz { grid-template-columns:minmax(0,1fr); } .map { min-height:230px; } }
   </style>
   <script>/* PLOTLY_JS */</script>
 </head>
@@ -56,7 +56,7 @@
       <label>Prof. mínima, km<input id="depth-min" type="number" step="any" placeholder="Sin límite"></label>
       <label>Prof. máxima, km<input id="depth-max" type="number" step="any" placeholder="Sin límite"></label>
       <label>País o región<select id="country"></select></label>
-      <button id="reset" type="button">Restablecer</button>
+      <button id="reset-filters" type="button">Restablecer</button>
       <p id="selection" aria-live="polite"></p>
     </form>
     <div class="metrics" aria-label="Indicadores del filtro">

@@ -74,3 +74,24 @@ python3 tools/usgs_history.py fetch "$archive" --years 2024 2026 --max-intervals
 python3 tools/usgs_history.py verify "$archive" --years 2024 2026
 python3 tools/usgs_history.py migrate-2025 "$archive" --manifest /ruta/2025-minmag4-earthquake-manifest.json
 ```
+
+## Resultado verificado en EC2
+
+El 1 de diciembre de 2026 se archivaron e importaron los 35 intervalos.
+Cada par de PostgreSQL se reconcilió con su original y sus hashes. La copia
+de 2025 del equipo anterior no estaba accesible en la sesión, por lo que se
+creó una captura nueva de USGS. El acuerdo en el recuento no permite comparar
+sus pares con la captura antigua.
+
+| Año | Checkpoints | Pares de versión | IDs actuales |
+|---|---:|---:|---:|
+| 2024 | 12 | 14.175 | 14.175 |
+| 2025 | 12 | 18.302 | 18.302 |
+| 2026 hasta el corte | 11 | 14.969 | 14.969 |
+| Total | 35 | 47.446 | 47.446 |
+
+La repetición de la carga verificó los checkpoints existentes sin añadir
+filas. El archivo comprimido ocupó 3,8 MB y el esquema histórico con sus
+índices ocupó 18 MB. Tras construir Jupyter con Plotly quedaron 3,5 GB
+libres en EC2. Una copia de los 35 intervalos y sus planes se verificó en el
+PC fuera de Git para poder reconstruir el esquema si se pierde el laboratorio.

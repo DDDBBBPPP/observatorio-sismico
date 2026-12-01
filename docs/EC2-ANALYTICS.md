@@ -1,73 +1,122 @@
-# Jupyter y pasos de la EC2
+# Cuadro de mando del catálogo en Jupyter
 
-**Estado de este documento:** preparado en Git y probado con Docker local;
-no ejecutado en AWS. La instancia `i-05ab4a99cdb9174b7` puede cambiar de IP
-al reiniciar Learner Lab. El historial local de 18.302 eventos de 2025 no
-implica que exista en los volúmenes de EC2. Netlify sigue configurado con el
-túnel ngrok anterior hasta que se verifique y cambie su despliegue.
+El cuaderno `analytics/notebooks/observatorio.ipynb` consulta directamente
+`postgres:5432` con `observatorio_reader`. Permite explorar histórico, live
+acumulado y replay por separado. El corte histórico exclusivo es el
+**1 de diciembre de 2026 a las 00:00 UTC**. [Diseño y cobertura](COBERTURA-HISTORICA.md)
 
-## Orden antes de iniciar Jupyter en EC2
+## Acceder por SSH
 
-1. Revisar `docker compose ps`, `state.json`, offsets, logs y recuentos según
-   [recuperación de ingesta](RECUPERACION-EC2.md). Recuperar solo con evidencia
-   de la ruta adecuada. Confirmar que live avanza y que el consumidor no deja
-   lag persistente.
-2. Actualizar la rama que contiene ambos commits. Revisar `df -h /` y
-   `docker system df` antes de construir: el volumen raíz tiene 8 GB. No
-   borrar volúmenes; ampliar el disco si el espacio libre no basta. Mantener
-   Kafka, PostgreSQL y Jupyter sin reglas de entrada públicas.
-3. Añadir a `.env` **privado** una contraseña nueva y distinta:
-   `ANALYTICS_READONLY_PASSWORD=...`. No pegarla en terminales compartidas,
-   tickets o Git. Validar `docker compose --profile analytics config --quiet`.
-4. Construir y arrancar el perfil una vez estable la ingesta:
+El perfil `analytics` deja Jupyter en `127.0.0.1:8888` de la EC2. Kafka y
+PostgreSQL se comunican por la red de Compose. Usar la IP pública actual de
+la instancia y la clave autorizada. En PowerShell del PC:
 
-```bash
-docker compose --profile analytics up -d --build jupyter
-docker compose --profile analytics ps
-docker compose --profile analytics logs --tail 30 analytics-init
-docker compose run --rm --no-deps -v "$PWD/tests:/tests:ro" jupyter python /tests/analytics_reader.py
-docker compose exec -T jupyter jupyter nbconvert --to notebook --execute /home/jovyan/work/observatorio.ipynb --output /tmp/observatorio-ejecutado.ipynb --ExecutePreprocessor.timeout=120
+```powershell
+$ssh = Join-Path $env:SystemRoot 'System32\OpenSSH\ssh.exe'
+$pem = 'C:\ruta\labsuser.pem'
+$ec2 = 'ec2-user@IP_ACTUAL'
+& $ssh -i $pem -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ExitOnForwardFailure=yes `
+  -N -L '127.0.0.1:8888:127.0.0.1:8888' $ec2
 ```
 
-`analytics-init` espera al consumidor, crea o actualiza
-`observatorio_reader`, revoca escritura/temporales y concede `SELECT` solo
-sobre `event_current`, `event_version`, `replay_event_current`,
-`replay_event_version` e `ingestion_run`. Jupyter recibe solo esa credencial,
-usa `postgres:5432` y tiene un límite de memoria de 1 GB. El puerto 8888 se
-publica únicamente en `127.0.0.1` de la EC2. El cuaderno inicial está en
-`analytics/notebooks/observatorio.ipynb`; los cambios se guardan en el
-repositorio, por lo que conviene crear otro cuaderno para exploraciones.
+Abrir [JupyterLab](http://127.0.0.1:8888/lab) y autenticarse con el token
+privado. En esta EC2 el token está en
+`~/.config/observatorio-analytics/jupyter-token`. Se puede obtener desde
+otra sesión de PowerShell que tenga definidas las mismas variables:
 
-Para uso privado provisional, abrir un túnel SSH desde el equipo autorizado
-(`IP_ACTUAL` y la clave correspondiente deben verificarse):
-
-```bash
-ssh -L 8888:127.0.0.1:8888 ec2-user@IP_ACTUAL
+```powershell
+& $ssh -i $pem -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes `
+  $ec2 'cat ~/.config/observatorio-analytics/jupyter-token' | Set-Clipboard
 ```
 
-Abrir `http://127.0.0.1:8888/lab` localmente. Jupyter exige su token de
-sesión, obtenido en los logs **privados** de `docker compose --profile
-analytics logs jupyter`. No publicar ese token. El túnel SSH cifra el tránsito,
-pero **no es un endpoint HTTPS de Jupyter**. Para usuarios externos aún hace
-falta una solución HTTPS autenticada con DNS/certificado y proxy, revisando
-Security Group, acceso y recursos antes de publicarla. No abrir el puerto
-8888 al Internet.
+Abrir `observatorio.ipynb` y ejecutar todas las celdas. La consulta SQL usa una
+instantánea de solo lectura y cada conjunto cuenta la última versión por ID de
+su propia tabla. Las fechas de filtro de la interfaz se interpretan en UTC y
+la fecha final incluye ese día. La profundidad usa kilómetros. Un filtro de
+profundidad excluye valores ausentes y la mediana usa solo profundidades
+conocidas. El mapa muestra hasta 6.500 puntos muestreados de forma
+determinista. Los indicadores y los demás gráficos usan todas las filas
+filtradas. Los datos describen el catálogo observado.
 
-## Dependencias posteriores
+## Exportar HTML
 
-1. Tras estabilizar live y verificar la base, decidir si migrar los originales
-   y datos históricos anteriores o descargar de nuevo 2025. Si se descarga,
-   revisar el manifiesto y procesar una sola vez con los checkpoints de
-   [instalación](GUIA-INSTALACION.md). Comparar el nuevo total con el
-   manifiesto; 18.302 es una instantánea anterior, no una meta fija.
-2. Tras disponer de históricos, volver a ejecutar el cuaderno y comprobar que
-   separa live, histórico y replay, excluye sintéticos y muestra versiones e
-   IDs distintos. El replay no aparece por cargar históricos: requiere
-   publicación separada y comprobación.
-3. Proporcionar acceso HTTPS autenticado a Jupyter con una revisión de
-   capacidad de la EC2. Mantener PostgreSQL y Kafka internos.
-4. Publicar la API en AWS mediante HTTPS y un endpoint estable, configurar los
-   orígenes exactos de Netlify en `CORS_ORIGINS`, comprobar salud, GET y
-   preflight desde esos orígenes, y solo entonces cambiar `config.json` de
-   Netlify y desplegar. Verificar desde el navegador publicado que los datos
-   llegan a la API de AWS. Hasta ese último paso, Netlify usa ngrok.
+Al ejecutar el cuaderno se genera `observatorio-dashboard.html` y aparece un
+enlace para descargarlo. Contiene la fecha de generación, el corte, los datos
+analíticos proyectados, los límites de Natural Earth y Plotly. Se puede abrir
+localmente y utilizar los mismos filtros y el mapa sin conexión. Es una
+instantánea de los datos del catálogo, sin credenciales de Jupyter ni
+PostgreSQL. El HTML generado se excluye de Git.
+
+## Operación en EC2
+
+La EC2 usa archivos privados con permisos `0600`, fuera del clon, en
+`~/.config/observatorio-analytics`. `reader.env` proporciona la credencial
+del lector y `jupyter.compose.yaml` monta el token de solo lectura y configura
+la comprobación de salud autenticada. El `.env` original de la EC2 sigue
+aportando la configuración del proyecto. Invocar Compose desde el clon:
+
+```bash
+private="$HOME/.config/observatorio-analytics"
+analytics() {
+  env -u ANALYTICS_READONLY_PASSWORD -u OBSERVATORIO_JUPYTER_TOKEN_PATH docker compose \
+    --env-file "$PWD/.env" --env-file "$private/reader.env" \
+    -f "$PWD/compose.yaml" -f "$private/jupyter.compose.yaml" --profile analytics "$@"
+}
+analytics config --quiet
+analytics build jupyter
+analytics up -d --no-deps --no-build --pull never --wait jupyter
+analytics exec -T jupyter jupyter nbconvert --to notebook --execute \
+  /home/jovyan/work/observatorio.ipynb --output-dir=/tmp --output=observatorio-ejecutado \
+  --ExecutePreprocessor.timeout=120
+```
+
+En una instalación nueva, ejecutar `analytics-init` antes de Jupyter para
+crear el rol de lectura. El importador histórico concede `USAGE` y `SELECT`
+en las relaciones analíticas previstas. Para cargar o reanudar, definir
+`$archive` según [el procedimiento de cobertura](COBERTURA-HISTORICA.md):
+
+```bash
+history_sql() {
+  docker compose run -T --rm --no-deps \
+    -v "$PWD/tools:/operator/tools:ro" -v "$PWD/analytics/history.sql:/operator/analytics/history.sql:ro" \
+    -v "$archive:/catalog:ro" consumer python -B /operator/tools/load_analytics_history.py "$1" /catalog "${@:2}"
+}
+history_sql load --years 2024 2025 2026 --max-intervals 4
+history_sql verify --years 2024 2025 2026
+```
+
+## Abrir el cuaderno en Colab
+
+El [enlace de Colab al cuaderno](https://colab.research.google.com/github/DDDBBBPPP/observatorio-sismico/blob/522166e1ed731b7f4d4eee1530adf940cda7b20a/analytics/notebooks/observatorio.ipynb)
+abre el archivo desde GitHub. Colab arranca normalmente un runtime alojado
+por Google. Abrir el enlace por sí solo no proporciona los módulos que
+acompañan al cuaderno, la red privada de Compose ni acceso a PostgreSQL.
+
+Google documenta una opción de runtime local que usa un Jupyter propio
+y permite alcanzar una máquina remota mediante un túnel SSH a loopback.
+Podría ensayarse en una instancia de Jupyter separada, con token propio,
+ficheros mínimos y WebSocket restringido al origen exacto
+`https://colab.research.google.com`. El runtime ejecuta el código del
+cuaderno en el servidor y Google indica que los resultados de las celdas
+pueden guardarse en Drive por defecto. El Jupyter de EC2 se usa actualmente
+desde su interfaz privada por SSH. La conexión de Colab al runtime de EC2
+todavía requiere una prueba de compatibilidad y aislamiento de extremo a
+extremo. [Runtimes locales de Colab](https://research.google.com/colaboratory/local-runtimes.html)
+
+## Prueba visual reproducible
+
+Con Node.js 22 o superior, Chromium y el HTML descargado, ejecutar:
+
+```powershell
+node tests/dashboard_visual.mjs $chrome $html $report
+```
+
+La prueba captura escritorio de 1.440 px y móvil de 390 px, verifica que no
+haya desbordamiento horizontal, comprueba los filtros, el mes excluido por el
+corte, el mapa y el estado vacío. Registra también si el HTML realiza alguna
+solicitud HTTP externa.
+
+La prueba del catálogo completo mostró 47.446 IDs en los dos tamaños. Pasaron
+los filtros de periodo, magnitud, profundidad y país, el restablecimiento, el
+cambio a live y el zoom del mapa. El HTML abrió sin errores de JavaScript y
+con cero solicitudes HTTP externas. La prueba móvil usa emulación de Chromium.

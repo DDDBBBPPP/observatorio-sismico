@@ -162,15 +162,16 @@ function world(rows) {
     set("map-detail", `${integer.format(sample.length)} de ${integer.format(coordinates.length)} eventos geolocalizados. Arrastra para ampliar o usa los controles.`);
     if (!sample.length) return plot("world",[]);
     const [lon,lat] = snapshot.outline;
+    const height = Math.max(230, Math.min(350, Math.round(byId("world").clientWidth / 2) + 60));
     return plot("world", [
         {type:"scatter",mode:"lines",x:lon,y:lat,line:{color:"#91aeb4",width:.8},hoverinfo:"skip",showlegend:false},
         {type:"scattergl",mode:"markers",x:sample.map(r=>r[4]),y:sample.map(r=>r[5]),
             marker:{size:5,color:sample.map(r=>r[2] ?? 0),colorscale:[[0,"#057e9a"],[.65,"#ae5327"],[1,"#8e1733"]],opacity:.76},
             text:sample.map(r=>`${escapeText(r[0])}<br>${labelTime(r[1])}<br>M ${fmt(r[2])} · ${fmt(r[3])} km<br>${escapeText(r[7] ?? "Sin país")}`),
             hovertemplate:"%{text}<extra></extra>",showlegend:false}
-    ], {height:350, margin:{t:12,r:12,b:38,l:36},dragmode:"zoom",plot_bgcolor:"#eaf3f5",
-        xaxis:{range:[-182,182],title:{text:"Longitud (°)"},zeroline:false},
-        yaxis:{range:[-90,90],title:{text:"Latitud (°)"},scaleanchor:"x",scaleratio:1,zeroline:false}},
+    ], {height, margin:{t:12,r:12,b:38,l:36},dragmode:"zoom",plot_bgcolor:"#eaf3f5",
+        xaxis:{range:[-180,180],constrain:"domain",title:{text:"Longitud (°)"},zeroline:false},
+        yaxis:{range:[-90,90],constrain:"domain",title:{text:"Latitud (°)"},scaleanchor:"x",scaleratio:1,zeroline:false}},
         {displayModeBar:true,modeBarButtonsToRemove:["toImage","lasso2d","select2d","autoScale2d"]});
 }
 
@@ -184,7 +185,7 @@ function render() {
         set(`${id}-title`,`${label} — ${title}`);
     }
     plot("monthly", invalid ? [] : monthly(selection), {height:296,
-        xaxis:{title:{text:"Mes UTC"}}, yaxis:{title:{text:"Eventos"},rangemode:"tozero"},
+        xaxis:{title:{text:"Mes UTC"},tickangle:0,tickfont:{size:10}}, yaxis:{title:{text:"Eventos"},rangemode:"tozero"},
         legend:{orientation:"h",x:0,y:1.16}});
     distribution("magnitudes",rows.map(r=>r[2]),"Magnitud USGS",colors[0],.25);
     distribution("depths",rows.map(r=>r[3]),"Profundidad (km)",colors[2],25);
@@ -197,7 +198,7 @@ byId("filters").addEventListener("change", event=> {
     if (event.target.id === "cohort") setDataset();
     render();
 });
-byId("reset").addEventListener("click", ()=> {
+byId("reset-filters").addEventListener("click", ()=> {
     byId("filters").reset();
     setDataset();
     render();
