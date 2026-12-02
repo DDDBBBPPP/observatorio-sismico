@@ -47,6 +47,11 @@ respaldo de `observatorio` y de los roles en
 la respalda. Repetir el script conserva los secretos y aplica el SQL de forma
 idempotente. `up --no-deps metabase` no recrea PostgreSQL ni los otros cinco
 servicios base. El perfil `bi` no participa en el `docker compose up` normal.
+El primer arranque aplica las migraciones de `metabase_app` y puede tardar
+varios minutos en esta EC2 de dos vCPU. Esperar a que `docker compose
+--profile bi ps` muestre `healthy` y que `/api/health` responda antes de
+interpretar la pantalla inicial; un estado `unhealthy` durante la migración
+no confirma por sí solo un fallo definitivo.
 
 ## Túnel desde PowerShell
 
