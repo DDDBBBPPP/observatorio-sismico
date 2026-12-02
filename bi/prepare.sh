@@ -26,14 +26,20 @@ pg_db=$(docker exec "$pg_container" printenv POSTGRES_DB)
 backup_dir=/home/ec2-user/observatorio-backups
 mkdir -p "$backup_dir"
 chmod 700 "$backup_dir"
-stamp=$(date -u +%Y%m%dT%H%M%SZ)
-docker exec "$pg_container" pg_dump -U "$pg_user" -d "$pg_db" -Fc > "$backup_dir/$stamp-pre-metabase.dump"
-docker exec "$pg_container" pg_dumpall -U "$pg_user" --globals-only > "$backup_dir/$stamp-pre-metabase-globals.sql"
-echo "Respaldo previo: $backup_dir/$stamp-pre-metabase.dump (más roles globales)"
+backup_run=$(mktemp -d "$backup_dir/pre-metabase-XXXXXXXX")
+docker exec "$pg_container" pg_dump -U "$pg_user" -d "$pg_db" -Fc > "$backup_run/observatorio.dump"
+docker exec -i "$pg_container" pg_restore -l < "$backup_run/observatorio.dump" > /dev/null
+docker exec "$pg_container" pg_dumpall -U "$pg_user" --globals-only > "$backup_run/globals.sql"
+if [[ $(docker exec "$pg_container" psql -U "$pg_user" -d postgres -Atc "SELECT 1 FROM pg_database WHERE datname='metabase_app'") == 1 ]]; then
+  docker exec "$pg_container" pg_dump -U "$pg_user" -d metabase_app -Fc > "$backup_run/metabase_app.dump"
+  docker exec -i "$pg_container" pg_restore -l < "$backup_run/metabase_app.dump" > /dev/null
+fi
+echo "Respaldo previo: $backup_run (base, roles y app previa si existía)"
 
 {
   printf '\\set metabase_password %s\n' "$(cat "$secret_dir/metabase_app_password")"
   cat bi/prepare-app.sql
 } | docker exec -i "$pg_container" psql -X -q -v ON_ERROR_STOP=1 -U "$pg_user" -d postgres
+docker exec -i "$pg_container" psql -X -q -v ON_ERROR_STOP=1 -U "$pg_user" -d "$pg_db" < bi/sources.sql
 
-echo 'Base y rol metabase_app preparados; los secretos permanecen fuera de Git.'
+echo 'Base, rol y vistas bi preparados; los secretos permanecen fuera de Git.'
