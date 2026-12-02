@@ -13,7 +13,15 @@ fi
 if [[ ! -s "$secret_dir/metabase.env" ]]; then
   printf 'MB_ENCRYPTION_SECRET_KEY=%s\n' "$(python3 -c 'import secrets; print(secrets.token_hex(32))')" > "$secret_dir/metabase.env"
 fi
+if ! grep -q '^MB_SESSION_SECRET_KEY=' "$secret_dir/metabase.env"; then
+  printf 'MB_SESSION_SECRET_KEY=%s\n' "$(python3 -c 'import secrets; print(secrets.token_hex(32))')" >> "$secret_dir/metabase.env"
+fi
 chmod 600 "$secret_dir/metabase_app_password" "$secret_dir/metabase.env"
+if ! command -v setfacl > /dev/null; then
+  echo 'Se necesita setfacl para dar acceso al UID 2000 de Metabase sin abrir el secreto a otros usuarios.' >&2
+  exit 1
+fi
+setfacl -m u:2000:r "$secret_dir/metabase_app_password"
 
 pg_container=$(docker compose ps -q postgres)
 if [[ -z "$pg_container" ]]; then
