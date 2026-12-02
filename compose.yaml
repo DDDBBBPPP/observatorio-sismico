@@ -193,6 +193,41 @@ services:
         condition: service_completed_successfully
     command: ["jupyter", "lab", "--ip=0.0.0.0", "--port=8888", "--no-browser", "--ServerApp.root_dir=/home/jovyan/work"]
 
+  metabase:
+    profiles: ["bi"]
+    image: metabase/metabase:v0.64.9.3
+    restart: unless-stopped
+    mem_limit: 1536m
+    env_file:
+      - ./.secrets/metabase.env
+    environment:
+      MB_DB_TYPE: postgres
+      MB_DB_HOST: postgres
+      MB_DB_PORT: "5432"
+      MB_DB_DBNAME: metabase_app
+      MB_DB_USER: metabase_app
+      MB_DB_PASS_FILE: /run/secrets/metabase_app_password
+      MB_REPORT_TIMEZONE: UTC
+      JAVA_TIMEZONE: UTC
+      JAVA_OPTS: -Xms256m -Xmx768m
+    secrets:
+      - metabase_app_password
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:3000/api/health >/dev/null"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 180s
+
+secrets:
+  metabase_app_password:
+    file: ./.secrets/metabase_app_password
+
 volumes:
   kafka-data:
   postgres-data:

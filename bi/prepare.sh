@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+
+repo_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+cd "$repo_dir"
+secret_dir="$repo_dir/.secrets"
+mkdir -p "$secret_dir"
+chmod 700 "$secret_dir"
+if [[ ! -s "$secret_dir/metabase_app_password" ]]; then
+  python3 -c 'import secrets; print(secrets.token_hex(32))' > "$secret_dir/metabase_app_password"
+fi
+if [[ ! -s "$secret_dir/metabase.env" ]]; then
+  printf 'MB_ENCRYPTION_SECRET_KEY=%s\n' "$(python3 -c 'import secrets; print(secrets.token_hex(32))')" > "$secret_dir/metabase.env"
+fi
+chmod 600 "$secret_dir/metabase_app_password" "$secret_dir/metabase.env"
+
+pg_container=$(docker compose ps -q postgres)
+if [[ -z "$pg_container" ]]; then
+  echo 'PostgreSQL debe estar ya iniciado; este script no arranca servicios base.' >&2
+  exit 1
+fi
+
+pg_user=$(docker exec "$pg_container" printenv POSTGRES_USER)
+pg_db=$(docker exec "$pg_container" printenv POSTGRES_DB)
+backup_dir=/home/ec2-user/observatorio-backups
+mkdir -p "$backup_dir"
+chmod 700 "$backup_dir"
+stamp=$(date -u +%Y%m%dT%H%M%SZ)
+docker exec "$pg_container" pg_dump -U "$pg_user" -d "$pg_db" -Fc > "$backup_dir/$stamp-pre-metabase.dump"
+docker exec "$pg_container" pg_dumpall -U "$pg_user" --globals-only > "$backup_dir/$stamp-pre-metabase-globals.sql"
+echo "Respaldo previo: $backup_dir/$stamp-pre-metabase.dump (más roles globales)"
+
+{
+  printf '\\set metabase_password %s\n' "$(cat "$secret_dir/metabase_app_password")"
+  cat bi/prepare-app.sql
+} | docker exec -i "$pg_container" psql -X -q -v ON_ERROR_STOP=1 -U "$pg_user" -d postgres
+
+echo 'Base y rol metabase_app preparados; los secretos permanecen fuera de Git.'
