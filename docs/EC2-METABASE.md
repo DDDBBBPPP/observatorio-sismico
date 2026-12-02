@@ -55,17 +55,21 @@ no confirma por sí solo un fallo definitivo.
 
 ## Túnel desde PowerShell
 
-IP observada el 2 de diciembre de 2026: `54.237.214.108`. Puede cambiar tras
-apagar el laboratorio; verificarla de nuevo antes de conectar. Con el PEM ya
-existente en el PC y la huella SSH previamente verificada:
+IP observada el 2 de diciembre de 2026: `54.163.63.231`. Puede cambiar tras
+apagar el laboratorio; verificarla de nuevo antes de conectar. La huella
+ED25519 esperada de esta instancia es
+`SHA256:aUqh7w/+wCmuk1RrtOdHhpPkaPt35yqRnWp+YKChUZs`; si cambia, detenerse.
+El archivo de hosts conocidos usado abajo ya contiene la IP actual en este
+PC. Con el PEM existente y esa huella verificada:
 
 ```powershell
+$ipPublica = '54.163.63.231' # Sustituir por la IP actual tras cada arranque.
 ssh.exe -N -L 127.0.0.1:3000:127.0.0.1:3000 `
   -i 'C:\Users\David\Desktop\clave\labsuser.pem' `
   -o IdentitiesOnly=yes -o ExitOnForwardFailure=yes `
   -o StrictHostKeyChecking=yes `
   -o UserKnownHostsFile="$env:TEMP\observatorio-ec2-known_hosts" `
-  ec2-user@54.237.214.108
+  "ec2-user@$ipPublica"
 ```
 
 Dejar esa ventana abierta y visitar <http://127.0.0.1:3000/setup/>. El puerto
