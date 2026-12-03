@@ -1,0 +1,152 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#e8f0f2"><title>Atlas sísmico · Propuesta E</title><style>
+:root { color-scheme:light; --page:#e8f0f2; --paper:#f8fbfb; --ink:#153d4b;
+  --muted:#4e7079; --line:#b6cbd0; --accent:#d46b4d; --focus:#0a778b;
+  --shallow:#13aab8; --middle:#3d86c6; --deep:#255aa0; }
+*,*::before,*::after { box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body { margin:0; color:var(--ink); background:var(--page); font:14px/1.45 "Segoe UI Variable","Segoe UI",Arial,sans-serif; }
+button,select { font:inherit; }
+button { cursor:pointer; touch-action:manipulation; }
+button:focus-visible,select:focus-visible { outline:3px solid var(--focus); outline-offset:3px; }
+.skip { position:absolute; z-index:200; padding:10px 14px; background:white; transform:translateY(-150%); }
+.skip:focus { transform:translateY(0); }
+.page { max-width:1512px; margin:auto; padding:0 clamp(16px,3vw,42px) 25px; }
+.header { display:flex; align-items:center; justify-content:space-between; gap:20px; min-height:91px; border-bottom:2px solid #335c67; }
+.identity { display:flex; align-items:center; gap:13px; }
+.mark { width:42px; height:42px; flex:none; }
+.title h1 { margin:0; font-size:32px; line-height:1.05; letter-spacing:-.05em; font-weight:730; }
+.title p { margin:5px 0 0; color:var(--muted); font-size:12px; }
+.year-label { display:flex; align-items:center; gap:10px; white-space:nowrap; font-size:12px; font-weight:700; }
+.select-wrap { position:relative; }
+.select-wrap::after { content:""; position:absolute; right:17px; top:50%; width:8px; height:8px; border-right:2px solid var(--ink); border-bottom:2px solid var(--ink); transform:translateY(-65%) rotate(45deg); pointer-events:none; }
+.year-label select { min-width:118px; min-height:46px; appearance:none; padding:7px 38px 7px 17px; border:1.5px solid #7da8ad; border-radius:999px; background:#fff; color:var(--ink); font-size:16px; line-height:1.2; font-weight:700; cursor:pointer; touch-action:manipulation; }
+.kpis { display:grid; grid-template-columns:1.45fr repeat(3,1fr); min-height:128px; margin:18px 0 15px; border-bottom:1px solid #a8c3c8; }
+.kpi { padding:3px 20px 11px; border-left:1px solid var(--line); min-width:0; }
+.kpi:first-child { padding-left:0; border-left:0; }
+.kpi-label { display:block; font-size:12px; color:var(--muted); font-weight:700; }
+.kpi-value { display:block; margin-top:4px; font-size:36px; line-height:1.05; letter-spacing:-.04em; font-weight:730; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.kpi-count .kpi-value { font-size:44px; }
+.kpi:nth-child(2) .kpi-value { color:var(--accent); }
+.kpi-unit { display:block; color:var(--muted); font-size:11px; margin-top:3px; }
+.comparison { margin:8px 0 0; color:var(--ink); font-size:11px; font-variant-numeric:tabular-nums; }
+.map-figure { margin:0; }
+.map-surface { position:relative; height:500px; overflow:hidden; background:#d3e5e9; border:1px solid #8eafb7; }
+.map-canvas { position:absolute; inset:0; }
+.map-canvas svg { width:100%; height:100%; display:block; cursor:grab; touch-action:none; }
+.map-canvas svg.dragging { cursor:grabbing; }
+.graticule { stroke:#9abac1; stroke-width:.8; opacity:.5; vector-effect:non-scaling-stroke; }
+.land { fill:#edf5f4; stroke:#7b9fa9; stroke-width:.85; vector-effect:non-scaling-stroke; }
+.point { stroke:#f9ffff; stroke-width:1.4; filter:drop-shadow(0 0 1px #244a5c); cursor:crosshair; }
+.map-actions { position:absolute; top:12px; right:12px; display:flex; gap:6px; z-index:4; }
+.map-action { min-height:39px; padding:6px 12px; border:1px solid #4d8995; border-radius:5px; background:rgba(251,255,255,.95); color:var(--ink); font-size:12px; font-weight:700; }
+.map-action:hover { background:#e8f8f6; }
+.map-action.zoom { width:39px; padding:0; font-size:20px; }
+.map-legend { position:absolute; left:14px; bottom:14px; z-index:3; width:279px; padding:8px 10px 9px; background:rgba(250,254,253,.94); border:1px solid #99b9be; box-shadow:0 3px 10px rgba(27,72,84,.09); font-size:10px; }
+.legend-line { display:flex; align-items:center; gap:7px; min-height:20px; white-space:nowrap; }
+.legend-line strong { width:60px; flex:none; font-size:10px; }
+.legend-dot { display:inline-block; flex:none; width:10px; height:10px; border-radius:50%; background:var(--dot); border:1px solid #f9ffff; box-shadow:0 0 0 1px #286273; }
+.legend-size { display:inline-block; flex:none; border-radius:50%; background:#4d7582; }
+.size-4 { width:6px; height:6px; } .size-6 { width:13px; height:13px; } .size-8 { width:21px; height:21px; }
+.tooltip { position:absolute; z-index:6; max-width:240px; padding:8px 10px; color:var(--ink); background:#fff; border:1px solid #2c8798; box-shadow:0 8px 22px rgba(20,66,79,.24); pointer-events:none; font-size:12px; }
+.tooltip[hidden] { display:none; }
+.tooltip strong,.tooltip span { display:block; }
+.tooltip span { color:var(--muted); margin-top:2px; }
+.map-caption { display:flex; gap:15px; justify-content:space-between; align-items:baseline; padding:7px 2px 3px; color:var(--muted); font-size:11px; }
+.map-caption strong { color:var(--ink); font-weight:650; }
+.charts { display:grid; grid-template-columns:1fr 1fr; gap:27px; margin-top:17px; }
+.chart { min-width:0; border-top:3px solid #235462; padding:10px 2px 0; }
+.chart.depth { border-top-color:var(--accent); }
+.chart-head { display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:13px; }
+.chart h2 { margin:0; font-size:18px; letter-spacing:-.025em; }
+.chart-head span { color:var(--muted); font-size:11px; }
+.bar-row { display:grid; grid-template-columns:76px 1fr 65px; gap:10px; align-items:center; min-height:30px; font-size:12px; font-variant-numeric:tabular-nums; }
+.bar-track { height:10px; background:#c6d9dc; }
+.bar-fill { height:100%; width:var(--bar-width); background:#235462; }
+.depth .bar-fill { background:#d9795b; }
+.bar-value { text-align:right; font-weight:700; }
+.chart-note { margin:8px 0 0; color:var(--muted); font-size:11px; }
+.footer { display:flex; gap:25px; justify-content:space-between; border-top:1px solid #aec8cd; margin-top:17px; padding-top:9px; color:var(--muted); font-size:11px; }
+.footer p { margin:0; }
+dialog { width:min(96vw,1500px); height:min(94vh,960px); max-width:none; max-height:none; padding:0; border:2px solid #3b8492; background:#f6fbfa; box-shadow:0 25px 80px rgba(4,38,53,.28); }
+dialog::backdrop { background:rgba(8,38,50,.72); }
+.dialog-head { display:flex; align-items:center; justify-content:space-between; gap:10px; height:55px; padding:7px 15px; }
+.dialog-head strong { font-size:18px; }
+.dialog-head button { min-height:42px; padding:6px 12px; border:1px solid #4d8995; background:#fff; color:var(--ink); font-weight:700; }
+.dialog-surface { position:relative; height:calc(100% - 91px); background:#d3e5e9; overflow:hidden; }
+.dialog-controls { position:absolute; top:12px; right:12px; z-index:4; display:flex; gap:6px; }
+.dialog-note { padding:7px 15px; color:var(--muted); font-size:11px; }
+@media (max-width:950px) {
+  .header { min-height:87px; }
+  .kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .kpi { border-bottom:1px solid var(--line); padding:9px 14px; }
+  .kpi:nth-child(3) { border-left:0; }
+  .kpi:nth-child(3),.kpi:nth-child(4) { border-bottom:0; }
+  .kpi:first-child { padding-left:14px; }
+  .map-surface { height:420px; }
+  .charts { gap:16px; }
+}
+@media (max-width:600px) {
+  .page { padding:0 12px 20px; }
+  .header { min-height:100px; gap:8px; }
+  .identity { gap:7px; }
+  .mark { width:30px; height:30px; }
+  .title h1 { font-size:25px; }
+  .title p { max-width:30ch; font-size:10px; line-height:1.3; }
+  .year-label { display:grid; gap:2px; font-size:10px; }
+  .year-label select { min-width:92px; min-height:44px; padding-left:11px; font-size:15px; }
+  .kpis { grid-template-columns:repeat(3,minmax(0,1fr)); margin:13px 0 11px; }
+  .kpi { padding:7px 7px 8px; }
+  .kpi-count { grid-column:1/-1; border-bottom:1px solid var(--line); padding-left:0!important; }
+  .kpi:nth-child(2) { border-left:0; }
+  .kpi:nth-child(3),.kpi:nth-child(4) { border-left:1px solid var(--line); }
+  .kpi-label { font-size:10px; }
+  .kpi-value,.kpi-count .kpi-value { font-size:24px; }
+  .kpi-count .kpi-value { font-size:35px; }
+  .kpi-unit { font-size:9px; }
+  .comparison { max-width:none; margin-top:6px; }
+  .comparison { font-size:10px; }
+  .map-surface { height:316px; }
+  .map-actions { top:7px; right:7px; gap:4px; }
+  .map-action { padding:5px 7px; font-size:10px; min-height:38px; }
+  .map-action.zoom { width:38px; font-size:18px; }
+  .map-legend { left:7px; bottom:7px; width:265px; padding:5px 7px; font-size:9px; }
+  .legend-line { gap:5px; min-height:17px; }
+  .legend-line strong { width:55px; font-size:9px; }
+  .map-caption { display:block; font-size:10px; }
+  .map-caption span { display:block; }
+  .charts { grid-template-columns:1fr; gap:16px; margin-top:12px; }
+  .chart { padding-top:8px; }
+  .chart h2 { font-size:17px; }
+  .chart-head span { font-size:10px; }
+  .bar-row { grid-template-columns:68px 1fr 59px; gap:7px; font-size:11px; min-height:29px; }
+  .footer { display:block; font-size:10px; }
+  .footer p + p { margin-top:5px; }
+  .dialog-head strong { font-size:15px; }
+}
+</style></head>
+<body><a class="skip" href="#contenido">Saltar al contenido</a><div class="page"><header class="header">
+<div class="identity"><svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="5" width="30" height="30" rx="8" fill="none" stroke="#d46b4d" stroke-width="2"/><circle cx="20" cy="20" r="8" fill="none" stroke="#2b7588" stroke-width="2"/><circle cx="20" cy="20" r="2.5" fill="#d46b4d"/></svg>
+<div class="title"><h1>Atlas sísmico</h1><p>USGS · terremotos M ≥4 · <span id="period"></span><span id="generated"></span></p></div></div>
+<label class="year-label" for="year">Año <span class="select-wrap"><select id="year" name="year"><option>2024</option><option>2025</option><option>2026</option></select></span></label></header>
+<main id="contenido"><section class="kpis" aria-label="Indicadores del catálogo">
+<div class="kpi kpi-count"><span class="kpi-label">Eventos catalogados</span><strong class="kpi-value" id="count">—</strong><span class="kpi-unit">IDs únicos · M ≥4</span>
+<p class="comparison" id="comparison"></p></div>
+<div class="kpi"><span class="kpi-label">Magnitud 6 o mayor</span><strong class="kpi-value" id="strong">—</strong><span class="kpi-unit">IDs del año elegido</span></div>
+<div class="kpi"><span class="kpi-label">Mayor magnitud</span><strong class="kpi-value" id="maximum">—</strong><span class="kpi-unit">Escala USGS</span></div>
+<div class="kpi"><span class="kpi-label">Profundidad mediana</span><strong class="kpi-value" id="median">—</strong><span class="kpi-unit">Kilómetros</span></div></section>
+<figure class="map-figure"><div class="map-surface"><div class="map-canvas" id="normal-map"></div>
+<div class="map-actions"><button class="map-action zoom" type="button" data-zoom="in" aria-label="Acercar mapa">+</button><button class="map-action zoom" type="button" data-zoom="out" aria-label="Alejar mapa">−</button><button class="map-action" type="button" id="expand-map">Ampliar mapa</button></div>
+<div class="map-legend" aria-label="Leyenda del mapa"><div class="legend-line"><strong>Profundidad</strong><i class="legend-dot" style="--dot:#13aab8"></i>&lt;70 km<i class="legend-dot" style="--dot:#3d86c6"></i>70–&lt;300<i class="legend-dot" style="--dot:#255aa0"></i>≥300</div>
+<div class="legend-line"><strong>Magnitud</strong><i class="legend-size size-4"></i>M4<i class="legend-size size-6"></i>M6<i class="legend-size size-8"></i>M8</div></div>
+<div class="tooltip" id="normal-tip" role="status" hidden></div></div>
+<figcaption class="map-caption"><strong id="sample"></strong><span id="year-summary"></span></figcaption></figure>
+<div class="charts"><section class="chart" aria-labelledby="mag-title"><div class="chart-head"><h2 id="mag-title">Magnitud</h2><span>Registros · escala lineal</span></div><div id="mag-bars"></div></section>
+<section class="chart depth" aria-labelledby="depth-title"><div class="chart-head"><h2 id="depth-title">Profundidad</h2><span>Registros · km · escala lineal</span></div><div id="depth-bars"></div><p class="chart-note" id="unknown-depth"></p></section></div>
+<footer class="footer"><p>Fuente: USGS · Fronteras: Natural Earth. <span id="unassigned"></span></p><p>Más registros no implican más riesgo. La cobertura afecta al recuento; el riesgo también depende de exposición y vulnerabilidad.</p></footer></main></div>
+<template id="world-template"><svg viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Mapamundi con 360 posiciones reales de muestra; tamaño por magnitud y color por profundidad">
+<rect width="1000" height="500" fill="#d3e5e9"/><line class="graticule" x1="166.7" y1="0" x2="166.7" y2="500"/><line class="graticule" x1="333.3" y1="0" x2="333.3" y2="500"/><line class="graticule" x1="500.0" y1="0" x2="500.0" y2="500"/><line class="graticule" x1="666.7" y1="0" x2="666.7" y2="500"/><line class="graticule" x1="833.3" y1="0" x2="833.3" y2="500"/><line class="graticule" x1="0" y1="416.7" x2="1000" y2="416.7"/><line class="graticule" x1="0" y1="333.3" x2="1000" y2="333.3"/><line class="graticule" x1="0" y1="250.0" x2="1000" y2="250.0"/><line class="graticule" x1="0" y1="166.7" x2="1000" y2="166.7"/><line class="graticule" x1="0" y1="83.3" x2="1000" y2="83.3"/><path class="land" d="<!-- MAP_LAND -->"/><g class="points"></g></svg></template>
+<dialog id="map-dialog" aria-label="Mapa ampliado"><div class="dialog-head"><strong>Atlas sísmico · mapa ampliado</strong><button type="button" id="close-map">Cerrar mapa</button></div>
+<div class="dialog-surface"><div class="map-canvas" id="large-map"></div><div class="dialog-controls"><button class="map-action zoom" type="button" data-zoom="in" aria-label="Acercar mapa ampliado">+</button><button class="map-action zoom" type="button" data-zoom="out" aria-label="Alejar mapa ampliado">−</button></div><div class="tooltip" id="large-tip" role="status" hidden></div></div>
+<div class="dialog-note"><span id="large-sample"></span> · Color: profundidad · Tamaño: magnitud · Escape para salir</div></dialog>
+<script id="data" type="application/json"><!-- DASHBOARD_DATA --></script><script>/* DASHBOARD_SCRIPT */</script></body></html>

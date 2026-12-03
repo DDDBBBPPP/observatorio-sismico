@@ -1,5 +1,8 @@
 # Instalación, histórico y publicación
 
+Para la EC2 y Jupyter siga primero [el plan de EC2](EC2-ANALYTICS.md).
+Los pasos de ngrok de esta guía describen la instalación local anterior.
+
 Todos los comandos PowerShell de esta guía se ejecutan desde la raíz del
 repositorio salvo que se indique otra carpeta. El [README](../README.md)
 resume el sistema. Esta guía sirve para una **instalación nueva**; no vuelva a
@@ -8,10 +11,11 @@ cargar el histórico si PostgreSQL ya contiene esa instantánea.
 ## Arrancar los cinco servicios
 
 Instale Git, Docker Desktop con motor Linux y Compose v2, Python 3.12+ y
-Node.js 22.12+ con npm. Mientras el PR esté en borrador, clone la rama:
+Node.js 22.12+ con npm. Clone el repositorio; si estos cambios aún no están
+fusionados, seleccione la rama de trabajo publicada antes de arrancar:
 
 ```powershell
-git clone --branch 002-ingesta-usgs-persistencia --single-branch https://github.com/DDDBBBPPP/observatorio-sismico.git
+git clone https://github.com/DDDBBBPPP/observatorio-sismico.git
 Set-Location observatorio-sismico
 Copy-Item .env.example .env
 notepad .env

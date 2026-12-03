@@ -17,8 +17,9 @@ no son una medida de riesgo sísmico ni de cobertura mundial uniforme.
 
 ```text
 USGS → productor Python → Kafka → consumidor Python → PostgreSQL
+                                               ├→ Jupyter (SQL directo, perfil analytics)
                                                ↓
-                                  FastAPI → Angular + Leaflet
+                                  FastAPI → Netlify (Angular + Leaflet)
                                                ↑
                                    Natural Earth (países)
 ```
@@ -30,13 +31,25 @@ USGS → productor Python → Kafka → consumidor Python → PostgreSQL
 | `consumer` | Valida, versiona, asigna país y persiste; aparta mensajes defectuosos. |
 | `postgres` | Guarda versiones, estado actual, originales, checkpoints y cuarentena. |
 | `api` | Expone salud, eventos GeoJSON y estadísticas a la interfaz. |
+| `analytics-init` / `jupyter` | Perfil opcional `analytics`: crea un lector SQL y ejecuta cuadernos contra `postgres:5432`. |
 
 Angular se ejecuta aparte: localmente con `npm start` o publicado en Netlify.
+El análisis nuevo se hace en Jupyter dentro de Compose y consulta PostgreSQL
+directamente. Su cuadro de mando es independiente de Angular. Netlify sigue
+siendo un cliente de FastAPI, pero el
+despliegue publicado todavía apunta al túnel ngrok anterior, no a AWS.
 El mapa usa Leaflet y el catálogo Natural Earth incluido en el repositorio.
 El túnel ngrok publica **solo la API** por HTTPS; Kafka y PostgreSQL no se
 exponen. Véanse el [modelo](docs/MODELO-DATOS.md), el
 [SQL del esquema](consumer/src/migrations/001_ingestion_schema.sql) y el
 [diccionario](docs/DICCIONARIO-DATOS.md).
+
+El [cuaderno Jupyter](analytics/notebooks/observatorio.ipynb) consulta el
+histórico en la EC2 como lector SQL; también puede [abrirse en Colab](https://colab.research.google.com/github/DDDBBBPPP/observatorio-sismico/blob/main/analytics/notebooks/observatorio.ipynb).
+El runtime normal de Colab solo muestra la última instantánea exportada.
+Para ejecutar SQL desde su interfaz hace falta el [túnel al runtime privado](docs/COLAB-RUNTIME-EC2.md).
+El [HTML público autónomo](https://atlas-sismico-historico-david-2026.springybunch6.chatgpt.site/)
+funciona con Learner Lab apagado y muestra su fecha UTC de generación.
 
 ## Tres conjuntos diferentes
 
@@ -62,11 +75,18 @@ desconocidas permanecen como `null`/ND. Más detalle en
 
 ## Arranque local en Windows
 
+En una instalación nueva, el consumidor arranca después de Kafka y PostgreSQL
+y lee desde el primer offset disponible si su grupo aún no tiene posición
+confirmada. El productor puede publicar mientras termina de arrancar el
+consumidor. Para diagnosticar un desfase en una instalación existente, consulte
+[recuperación de EC2](docs/RECUPERACION-EC2.md) antes de tocar el estado del
+productor o los offsets: este ajuste no rebobina un grupo ya confirmado.
+
 Requisitos: Git, Docker Desktop con motor Linux y Compose v2, PowerShell,
 Python 3.12+ y Node.js 22.12+ con npm. Para instalar esta versión del proyecto:
 
 ```powershell
-git clone --branch 002-ingesta-usgs-persistencia --single-branch https://github.com/DDDBBBPPP/observatorio-sismico.git
+git clone https://github.com/DDDBBBPPP/observatorio-sismico.git
 Set-Location observatorio-sismico
 Copy-Item .env.example .env
 notepad .env
@@ -78,7 +98,7 @@ Invoke-RestMethod http://127.0.0.1:8000/api/salud
 
 Cambie en `.env` la contraseña de desarrollo y añada a `CORS_ORIGINS` los
 orígenes desde los que abrirá el panel. No publique `.env` ni el token ngrok.
-Espere a que **los cinco servicios** aparezcan `healthy` en `docker compose ps`.
+Espere a que **los cinco servicios base** aparezcan `healthy` en `docker compose ps`.
 La API local está en http://127.0.0.1:8000/docs y su salud en
 http://127.0.0.1:8000/api/salud. Los volúmenes de Kafka y PostgreSQL conservan
 los datos entre reinicios; no use `docker compose down -v` para esta instalación.
@@ -109,6 +129,10 @@ la vista inicial **«Comparación mundial · magnitud ≥4»** y la exploración
 ventana UTC aparecen explícitos. Mapa, gráficos y tabla usan los mismos filtros.
 
 ## Publicación desde otra instalación
+
+Esta sección describe la publicación **local anterior** mediante ngrok. La
+migración de la API y Netlify a AWS está pendiente; consulte
+[despliegue EC2 y Jupyter](docs/EC2-ANALYTICS.md).
 
 Inicie `ngrok http 8000` con su cuenta configurada **localmente** y copie la
 URL HTTPS que entregue. Compruebe `https://SU-TUNEL/api/salud`. Ponga esa URL

@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+.secrets/
 *.key
 *.crt
 *.pem
@@ -25,6 +26,8 @@ evidence/002-ingesta-usgs-persistencia/*
 !evidence/002-ingesta-usgs-persistencia/README.md
 !evidence/002-ingesta-usgs-persistencia/monitor-entrega-20261118.jsonl
 *.log
+analytics/notebooks/observatorio-dashboard.html
+analytics/notebooks/.ipynb_checkpoints/
 
 # Docker and editor state
 .docker/

@@ -108,7 +108,7 @@ services:
       - ./evidence:/evidence
       - ./frontend/public/datos/paises.geojson:/app/catalog/paises.geojson:ro
     depends_on:
-      producer:
+      kafka:
         condition: service_healthy
       postgres:
         condition: service_healthy
@@ -147,6 +147,97 @@ services:
       timeout: 5s
       retries: 12
       start_period: 10s
+
+  analytics-init:
+    profiles: ["analytics"]
+    image: postgres:16-alpine
+    restart: "no"
+    environment:
+      PGHOST: postgres
+      PGDATABASE: ${POSTGRES_DB:-observatorio}
+      PGUSER: ${POSTGRES_USER:-observatorio}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-local-development-only}
+      ANALYTICS_READONLY_PASSWORD: ${ANALYTICS_READONLY_PASSWORD:-}
+    volumes:
+      - ./analytics/reader.sql:/reader.sql:ro
+    depends_on:
+      consumer:
+        condition: service_healthy
+    command:
+      - sh
+      - -ec
+      - |
+        test -n "$$ANALYTICS_READONLY_PASSWORD" || { echo 'Configure ANALYTICS_READONLY_PASSWORD en .env' >&2; exit 1; }
+        psql -v ON_ERROR_STOP=1 -v reader_password="$$ANALYTICS_READONLY_PASSWORD" -f /reader.sql
+
+  jupyter:
+    profiles: ["analytics"]
+    build:
+      context: ./analytics
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    mem_limit: 1g
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGDATABASE: ${POSTGRES_DB:-observatorio}
+      PGUSER: observatorio_reader
+      PGPASSWORD: ${ANALYTICS_READONLY_PASSWORD:-}
+    ports:
+      - "127.0.0.1:8888:8888"
+    volumes:
+      - ./analytics/notebooks:/home/jovyan/work
+      - ./frontend/public/datos/paises.geojson:/home/jovyan/observatorio-data/paises.geojson:ro
+    depends_on:
+      analytics-init:
+        condition: service_completed_successfully
+    command:
+      - jupyter
+      - lab
+      - --ip=0.0.0.0
+      - --port=8888
+      - --no-browser
+      - --ServerApp.root_dir=/home/jovyan/work
+      - --ServerApp.log_level=WARN
+      - --ServerApp.no_browser_open_file=True
+      - --ServerApp.port_retries=0
+      - --ServerApp.allow_origin=https://colab.research.google.com
+      - --ServerApp.allow_credentials=True
+
+  metabase:
+    profiles: ["bi"]
+    image: metabase/metabase:v0.64.9.3
+    restart: unless-stopped
+    mem_limit: 1536m
+    env_file:
+      - ./.secrets/metabase.env
+    environment:
+      MB_DB_TYPE: postgres
+      MB_DB_HOST: postgres
+      MB_DB_PORT: "5432"
+      MB_DB_DBNAME: metabase_app
+      MB_DB_USER: metabase_app
+      MB_DB_PASS_FILE: /run/secrets/metabase_app_password
+      MB_REPORT_TIMEZONE: UTC
+      JAVA_TIMEZONE: UTC
+      JAVA_OPTS: -Xms256m -Xmx768m
+    secrets:
+      - metabase_app_password
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:3000/api/health >/dev/null"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 180s
+
+secrets:
+  metabase_app_password:
+    file: ./.secrets/metabase_app_password
 
 volumes:
   kafka-data:

@@ -139,6 +139,7 @@ CREATE TABLE IF NOT EXISTS replay_event_version (
     country_name TEXT,
     original_jsonb JSONB NOT NULL,
     replay_at TIMESTAMPTZ NOT NULL,
+    is_synthetic BOOLEAN NOT NULL DEFAULT FALSE,
     PRIMARY KEY (event_id, updated)
 );
 
@@ -154,8 +155,13 @@ CREATE TABLE IF NOT EXISTS replay_event_current (
     country_id TEXT,
     country_name TEXT,
     original_jsonb JSONB NOT NULL,
-    replay_at TIMESTAMPTZ NOT NULL
+    replay_at TIMESTAMPTZ NOT NULL,
+    is_synthetic BOOLEAN NOT NULL DEFAULT FALSE
 );
+ALTER TABLE replay_event_version ADD COLUMN IF NOT EXISTS is_synthetic BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE replay_event_current ADD COLUMN IF NOT EXISTS is_synthetic BOOLEAN NOT NULL DEFAULT FALSE;
+UPDATE replay_event_version SET is_synthetic = TRUE WHERE event_id LIKE 'controlled-%';
+UPDATE replay_event_current SET is_synthetic = TRUE WHERE event_id LIKE 'controlled-%';
 CREATE INDEX IF NOT EXISTS replay_event_current_time_idx ON replay_event_current (event_time);
 
 -- Repair only the completed corrected run's legacy counter from persisted rows.
