@@ -1,7 +1,7 @@
 # Atlas sísmico en Jupyter
 
 El cuaderno [`analytics/notebooks/observatorio.ipynb`](../analytics/notebooks/observatorio.ipynb)
-consulta PostgreSQL directamente como `observatorio_reader` **en Jupyter EC2**
+consulta PostgreSQL directamente como `observatorio_reader` **en el runtime Jupyter privado de EC2**
 y exporta un HTML autónomo, independiente de Angular y de los servicios web.
 En Colab muestra una demostración de la última exportación pública. La fecha
 UTC visible en el HTML identifica la ejecución de la que proceden sus datos.
@@ -11,7 +11,7 @@ UTC visible en el HTML identifica la ejecución de la que proceden sus datos.
 La primera celda de código detecta el entorno y anuncia el modo **antes de
 importar `psycopg` o `dashboard.py`**:
 
-- **Jupyter privado de EC2:** al encontrar `PGHOST=postgres` y
+- **Jupyter privado de EC2, desde JupyterLab o desde Colab conectado al runtime remoto:** al encontrar `PGHOST=postgres` y
   `PGUSER=observatorio_reader`, muestra las consultas SQL de
   [`dashboard.py`](../analytics/notebooks/dashboard.py), las ejecuta en una
   transacción de solo lectura y exporta un HTML nuevo.
@@ -22,10 +22,10 @@ importar `psycopg` o `dashboard.py`**:
   el enlace y explica el límite sin fallar por módulos ausentes. No instala
   paquetes ni pide credenciales.
 
-En Colab normal **no se puede ejecutar el modo SQL contra la EC2** sin un
-runtime privado configurado aparte. No se ha configurado uno para la cuenta
-del profesor. La tabla de Colab procede del HTML público, no de una consulta
-nueva.
+En Colab normal **no se puede ejecutar el modo SQL contra la EC2**. Para usar
+el runtime privado desde tu PC, sigue la [guía del túnel SSH y Colab](COLAB-RUNTIME-EC2.md).
+El enlace compartido al cuaderno no concede acceso a ese runtime; la tabla
+del Colab alojado procede del HTML público, no de una consulta nueva.
 
 El dashboard **solo consulta el histórico** con corte anterior al 1 de
 diciembre de 2026 a las 00:00 UTC. No se actualiza automáticamente con el
@@ -129,8 +129,8 @@ ni abrir Jupyter o PostgreSQL a Internet.
 
 ## Acceso del profesor
 
-- [Cuaderno en GitHub](https://github.com/DDDBBBPPP/observatorio-sismico/blob/feat/dashboard-jupyter-e/analytics/notebooks/observatorio.ipynb): muestra el código y las consultas.
-- [Abrir cuaderno en Colab](https://colab.research.google.com/github/DDDBBBPPP/observatorio-sismico/blob/feat/dashboard-jupyter-e/analytics/notebooks/observatorio.ipynb): permite ejecutar la demostración pública. **El runtime normal de Colab no tiene acceso al PostgreSQL privado** de la EC2.
+- [Cuaderno en GitHub](https://github.com/DDDBBBPPP/observatorio-sismico/blob/feat/colab-runtime-ec2/analytics/notebooks/observatorio.ipynb): muestra el código y las consultas.
+- [Abrir cuaderno en Colab](https://colab.research.google.com/github/DDDBBBPPP/observatorio-sismico/blob/feat/colab-runtime-ec2/analytics/notebooks/observatorio.ipynb): el runtime normal muestra solo la instantánea pública. Con el túnel y el runtime remoto, ejecuta SQL en la EC2. [Pasos](COLAB-RUNTIME-EC2.md).
 
 - [HTML público autónomo](https://atlas-sismico-historico-david-2026.springybunch6.chatgpt.site/): funciona aunque Learner Lab esté apagado. Es un sitio estático separado de Angular. Su fecha UTC indica la instantánea y no un flujo en directo.
 
