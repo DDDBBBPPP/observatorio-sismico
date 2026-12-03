@@ -198,6 +198,8 @@ services:
       - --port=8888
       - --no-browser
       - --ServerApp.root_dir=/home/jovyan/work
+      - --ServerApp.log_level=WARN
+      - --ServerApp.no_browser_open_file=True
       - --ServerApp.port_retries=0
       - --ServerApp.allow_origin=https://colab.research.google.com
       - --ServerApp.allow_credentials=True
