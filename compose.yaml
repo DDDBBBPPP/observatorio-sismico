@@ -191,7 +191,16 @@ services:
     depends_on:
       analytics-init:
         condition: service_completed_successfully
-    command: ["jupyter", "lab", "--ip=0.0.0.0", "--port=8888", "--no-browser", "--ServerApp.root_dir=/home/jovyan/work"]
+    command:
+      - jupyter
+      - lab
+      - --ip=0.0.0.0
+      - --port=8888
+      - --no-browser
+      - --ServerApp.root_dir=/home/jovyan/work
+      - --ServerApp.port_retries=0
+      - --ServerApp.allow_origin=https://colab.research.google.com
+      - --ServerApp.allow_credentials=True
 
   metabase:
     profiles: ["bi"]
