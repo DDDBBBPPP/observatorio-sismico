@@ -35,7 +35,7 @@ ventana de PowerShell para cerrar el túnel.
 
 ## Ejecutar SQL desde la interfaz de Colab
 
-1. Abre el [cuaderno en Colab](https://colab.research.google.com/github/DDDBBBPPP/observatorio-sismico/blob/feat/colab-runtime-ec2/analytics/notebooks/observatorio.ipynb).
+1. Abre el [cuaderno en Colab](https://colab.research.google.com/github/DDDBBBPPP/observatorio-sismico/blob/main/analytics/notebooks/observatorio.ipynb).
 2. En **Conectar**, elige **Conectar a un entorno de ejecución local** (el
    texto puede variar ligeramente). Pega la URL privada que el script copió
    al portapapeles y acepta el aviso de seguridad. Debes hacerlo desde el

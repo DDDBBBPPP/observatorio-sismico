@@ -35,14 +35,21 @@ USGS → productor Python → Kafka → consumidor Python → PostgreSQL
 
 Angular se ejecuta aparte: localmente con `npm start` o publicado en Netlify.
 El análisis nuevo se hace en Jupyter dentro de Compose y consulta PostgreSQL
-directamente. El cuadro de mando analítico Angular y Supabase dejan de ser el
-plan de esta instalación. Netlify sigue siendo un cliente de FastAPI, pero el
+directamente. Su cuadro de mando es independiente de Angular. Netlify sigue
+siendo un cliente de FastAPI, pero el
 despliegue publicado todavía apunta al túnel ngrok anterior, no a AWS.
 El mapa usa Leaflet y el catálogo Natural Earth incluido en el repositorio.
 El túnel ngrok publica **solo la API** por HTTPS; Kafka y PostgreSQL no se
 exponen. Véanse el [modelo](docs/MODELO-DATOS.md), el
 [SQL del esquema](consumer/src/migrations/001_ingestion_schema.sql) y el
 [diccionario](docs/DICCIONARIO-DATOS.md).
+
+El [cuaderno Jupyter](analytics/notebooks/observatorio.ipynb) consulta el
+histórico en la EC2 como lector SQL; también puede [abrirse en Colab](https://colab.research.google.com/github/DDDBBBPPP/observatorio-sismico/blob/main/analytics/notebooks/observatorio.ipynb).
+El runtime normal de Colab solo muestra la última instantánea exportada.
+Para ejecutar SQL desde su interfaz hace falta el [túnel al runtime privado](docs/COLAB-RUNTIME-EC2.md).
+El [HTML público autónomo](https://atlas-sismico-historico-david-2026.springybunch6.chatgpt.site/)
+funciona con Learner Lab apagado y muestra su fecha UTC de generación.
 
 ## Tres conjuntos diferentes
 

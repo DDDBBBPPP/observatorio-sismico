@@ -129,8 +129,8 @@ ni abrir Jupyter o PostgreSQL a Internet.
 
 ## Acceso del profesor
 
-- [Cuaderno en GitHub](https://github.com/DDDBBBPPP/observatorio-sismico/blob/feat/colab-runtime-ec2/analytics/notebooks/observatorio.ipynb): muestra el código y las consultas.
-- [Abrir cuaderno en Colab](https://colab.research.google.com/github/DDDBBBPPP/observatorio-sismico/blob/feat/colab-runtime-ec2/analytics/notebooks/observatorio.ipynb): el runtime normal muestra solo la instantánea pública. Con el túnel y el runtime remoto, ejecuta SQL en la EC2. [Pasos](COLAB-RUNTIME-EC2.md).
+- [Cuaderno en GitHub](https://github.com/DDDBBBPPP/observatorio-sismico/blob/main/analytics/notebooks/observatorio.ipynb): muestra el código y las consultas.
+- [Abrir cuaderno en Colab](https://colab.research.google.com/github/DDDBBBPPP/observatorio-sismico/blob/main/analytics/notebooks/observatorio.ipynb): el runtime normal muestra solo la instantánea pública. Con el túnel y el runtime remoto, ejecuta SQL en la EC2. [Pasos](COLAB-RUNTIME-EC2.md).
 
 - [HTML público autónomo](https://atlas-sismico-historico-david-2026.springybunch6.chatgpt.site/): funciona aunque Learner Lab esté apagado. Es un sitio estático separado de Angular. Su fecha UTC indica la instantánea y no un flujo en directo.
 
