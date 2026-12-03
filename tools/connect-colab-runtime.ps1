@@ -1,4 +1,4 @@
-param(
+﻿param(
     [Parameter(Mandatory = $true)]
     [string]$PublicIp,
     [ValidateRange(1, 65535)]
@@ -16,7 +16,9 @@ if (-not (Test-Path -LiteralPath $PemPath)) {
     throw "No existe el PEM en $PemPath"
 }
 
+$ErrorActionPreference = 'Continue' # Windows PowerShell convierte stderr de ssh-keyscan en error.
 $serverKey = @(& $sshKeyscan -T 8 -t ed25519 $PublicIp 2>$null)
+$ErrorActionPreference = 'Stop'
 if ($serverKey.Count -eq 0) {
     throw 'SSH no responde en la IP indicada; comprueba Learner Lab y la IP actual.'
 }
