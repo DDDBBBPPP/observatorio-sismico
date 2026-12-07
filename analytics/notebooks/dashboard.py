@@ -30,11 +30,18 @@ def query_parameters() -> dict[str, int]:
 
 
 # event_current retains the latest version per USGS ID. Epochs are UTC ms.
+# The 1:1 original is the archived USGS feature, never reconstructed JSON.
 SQL_EVENTS = """
-SELECT event_id, event_time, mag, depth_km, longitude, latitude, country_id
-FROM analytics_history.event_current
-WHERE event_time >= %(start_ms)s AND event_time < %(end_ms)s AND mag >= 4
-ORDER BY event_time, event_id
+SELECT c.event_id, c.event_time, c.mag, c.depth_km,
+       (o.original_jsonb #>> '{geometry,coordinates,0}')::double precision AS longitude,
+       (o.original_jsonb #>> '{geometry,coordinates,1}')::double precision AS latitude,
+       r.country_id
+FROM analytics_history.event_current AS c
+JOIN analytics_history.event_original AS o
+  ON o.event_id = c.event_id AND o.updated = c.updated
+LEFT JOIN reference.country AS r ON r.country_id = c.country_id
+WHERE c.event_time >= :start_ms AND c.event_time < :end_ms AND c.mag >= 4
+ORDER BY c.event_time, c.event_id
 """
 
 # Every KPI and bar is calculated by PostgreSQL across the complete period.
@@ -42,11 +49,11 @@ ORDER BY event_time, event_id
 SQL_AGGREGATES = """
 WITH catalog AS (
     SELECT event_time, mag, depth_km, country_id,
-           CASE WHEN event_time < %(start_2025_ms)s THEN 2024
-                WHEN event_time < %(start_2026_ms)s THEN 2025
+           CASE WHEN event_time < :start_2025_ms THEN 2024
+                WHEN event_time < :start_2026_ms THEN 2025
                 ELSE 2026 END AS year
     FROM analytics_history.event_current
-    WHERE event_time >= %(start_ms)s AND event_time < %(end_ms)s AND mag >= 4
+    WHERE event_time >= :start_ms AND event_time < :end_ms AND mag >= 4
 )
 SELECT year,
        count(*) AS total,
@@ -62,11 +69,46 @@ SELECT year,
        count(*) FILTER (WHERE depth_km >= 70 AND depth_km < 300) AS depth_mid,
        count(*) FILTER (WHERE depth_km >= 300) AS depth_deep,
        count(*) FILTER (WHERE depth_km IS NULL) AS depth_unknown,
-       count(*) FILTER (WHERE year = 2025 AND event_time < %(compare_end_ms)s)
+       count(*) FILTER (WHERE year = 2025 AND event_time < :compare_end_ms)
            AS count_to_november
 FROM catalog
 GROUP BY year ORDER BY year
 """
+
+
+def read_database():
+    """Read one repeatable, read-only snapshot and release its SQLAlchemy engine."""
+    from sqlalchemy import create_engine, text
+    from sqlalchemy.engine import URL
+
+    params = query_parameters()
+    url = URL.create(
+        "postgresql+psycopg2",
+        username=os.environ["PGUSER"],
+        password=os.environ["PGPASSWORD"],
+        host=os.environ["PGHOST"],
+        port=int(os.environ["PGPORT"]),
+        database=os.environ["PGDATABASE"],
+    )
+    engine = create_engine(url)
+    try:
+        with engine.connect() as connection:
+            connection.exec_driver_sql("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+            sql_user = connection.execute(text("SELECT current_user")).scalar_one()
+            if sql_user != "observatorio_reader":
+                raise RuntimeError(f"Se exige observatorio_reader; conectado como {sql_user}")
+            baseline = connection.execute(text("""
+                SELECT count(*) FROM analytics_history.event_current
+                WHERE event_time >= :start_ms AND event_time < :end_ms AND mag >= 4
+            """), params).scalar_one()
+            rows = [tuple(row) for row in connection.execute(text(SQL_EVENTS), params)]
+            if len(rows) != baseline or any(row[4] is None or row[5] is None for row in rows):
+                raise ValueError("El JOIN con originales/países perdió o duplicó eventos o faltan coordenadas JSON")
+            aggregates = [tuple(row) for row in connection.execute(text(SQL_AGGREGATES), params)]
+            connection.rollback()
+        return rows, aggregates, sql_user, baseline
+    finally:
+        engine.dispose()
 
 
 def xy(lon: float, lat: float) -> tuple[float, float]:
