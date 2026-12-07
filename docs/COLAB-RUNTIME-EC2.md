@@ -31,7 +31,9 @@ pública, pero necesitará su propio acceso autorizado a la EC2 para usar SQL.
 
 No pegues la URL con token en Git, mensajes o capturas. No hay que abrir los
 puertos 8888 ni 5432 en el security group: ambos siguen privados. Cierra la
-ventana de PowerShell para cerrar el túnel.
+ventana de PowerShell para cerrar el túnel. Si se renueva el token de Jupyter,
+cierra también el túnel anterior y vuelve a ejecutar el script para la
+siguiente sesión; la URL privada anterior deja de servir.
 
 ## Ejecutar SQL desde la interfaz de Colab
 
@@ -39,7 +41,9 @@ ventana de PowerShell para cerrar el túnel.
 2. En **Conectar**, elige **Conectar a un entorno de ejecución local** (el
    texto puede variar ligeramente). Pega la URL privada que el script copió
    al portapapeles y acepta el aviso de seguridad. Debes hacerlo desde el
-   mismo PC donde corre el túnel.
+   mismo PC donde corre el túnel. En Chrome, si Colab no alcanza `localhost`,
+   abre los permisos del sitio de Colab y permite **Aplicaciones en el
+   dispositivo**. Este ajuste permitió la conexión real del 7-12-2026.
 3. Ejecuta las celdas en orden. La primera debe indicar `sql_ec2` y
    `observatorio_reader`. La celda «Consultas SQL» muestra `SQL_EVENTS` y
    `SQL_AGGREGATES`; la siguiente confirma `current_user` y recuentos por
@@ -47,14 +51,20 @@ ventana de PowerShell para cerrar el túnel.
 4. La última celda exporta `observatorio-dashboard.html` en
    `/home/jovyan/work/` de la EC2. La fecha UTC visible en el HTML identifica
    la instantánea. Una ejecución nueva no cambia las cifras si el histórico
-   consultado no ha cambiado.
+   consultado no ha cambiado. La celda muestra la ruta, fecha y tamaño, pero
+   **no ofrece un enlace de descarga desde Colab**: una ruta `/files/...`
+   abierta allí se resuelve en la página de Colab, no en Jupyter remoto.
 
 El cuaderno también se abre directamente en JupyterLab privado en
 `http://127.0.0.1:8888/lab/tree/observatorio.ipynb` con el túnel activo.
-El navegador pedirá el token de la URL privada. Desde JupyterLab puedes abrir
-o descargar el HTML. El fichero del clon local
-`analytics/notebooks/observatorio-dashboard.html` es una instantánea anterior;
-no se actualiza al ejecutar en la EC2 hasta que la copies expresamente.
+El navegador pedirá la URL privada con token que copió el script. En el
+explorador de JupyterLab, busca `observatorio-dashboard.html` en `work`,
+haz clic derecho y elige **Download**; abre el archivo descargado en Chrome.
+También se puede copiar desde
+`/home/ec2-user/observatorio-sismico/analytics/notebooks/observatorio-dashboard.html`
+mediante `scp`. Es un volumen montado: la ruta `/home/jovyan/work/` está dentro
+del contenedor. El fichero del clon local no se actualiza al ejecutar en EC2
+hasta que se copia expresamente.
 
 ## Alcance de los datos
 

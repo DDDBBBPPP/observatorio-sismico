@@ -118,8 +118,9 @@ mostrarlo:
 
 Abrir <http://127.0.0.1:8888/lab/tree/observatorio.ipynb>, autenticarse con
 el token privado y abrir `observatorio.ipynb`. Ejecutar todas las celdas. La
-última muestra el enlace
-**Descargar instantánea HTML** y la previsualización. El archivo de la EC2 está
+celda de exportación muestra la ruta del HTML, su fecha y su tamaño. En Colab con runtime
+remoto, abre JupyterLab por el túnel y descárgalo desde su explorador: el
+enlace `/files/...` de Colab no funciona. El archivo de la EC2 está
 en `/home/ec2-user/observatorio-sismico/analytics/notebooks/observatorio-dashboard.html`.
 También puede copiarse con `scp` al PC para abrirlo sin Jupyter ni conexión.
 En este clon, la ruta es `C:\Users\David\Desktop\observatorio-sismico\analytics\notebooks\observatorio-dashboard.html`.

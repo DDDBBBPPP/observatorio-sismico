@@ -38,6 +38,6 @@ solo tras comprobar el resultado y documentar la evidencia.
 
 ## Etapa F — demostración y cierre (bloque posterior)
 
-- [ ] T018 Con EC2 activa, ejecutar «Ejecutar todo» **desde Colab** conectado al runtime privado; registrar SQL, usuario, recuentos, hora, HTML generado y ausencia de errores sin exponer token.
+- [x] T018 Con EC2 activa, ejecutar «Ejecutar todo» **desde Colab** conectado al runtime privado; registrar SQL, usuario, recuentos, hora, HTML generado y ausencia de errores sin exponer token. David confirmó la ejecución interactiva; la exportación y sus horas se comprobaron en EC2. El enlace de descarga falló y se corrigió en el fuente sin repetir la ejecución; véase [cierre](../../docs/COLAB-RUBRICA-CIERRE.md).
 - [ ] T019 Con EC2 apagada, ejecutar por separado Colab alojado y abrir HTML público/autónomo; comprobar rótulo de instantánea y filtros sin red.
-- [ ] T020 Pasar la matriz de siete criterios uno a uno con evidencia y anotar cualquier condición no acreditada; comprobar Metabase de forma separada más adelante.
+- [ ] T020 Pasar la matriz de siete criterios uno a uno con evidencia y anotar cualquier condición no acreditada; comprobar Metabase de forma separada más adelante. Matriz documentada en el [cierre](../../docs/COLAB-RUBRICA-CIERRE.md); falta una consulta autenticada de Metabase y la condición de T019.
