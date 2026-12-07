@@ -12,7 +12,7 @@ from pathlib import Path
 NOTEBOOK = Path(__file__).resolve().parents[1] / "analytics/notebooks/observatorio.ipynb"
 cells = [cell for cell in json.loads(NOTEBOOK.read_text(encoding="utf-8"))["cells"]
          if cell["cell_type"] == "code"]
-assert len(cells) == 5
+assert len(cells) == 9
 
 
 def run_demo(offline: bool):

@@ -11,13 +11,15 @@ from sqlalchemy.engine import URL
 from sqlalchemy.exc import DBAPIError
 
 sys.path.insert(0, str(Path.cwd()))  # /home/jovyan/work in the Jupyter image
-from dashboard import build_snapshot, export, read_database  # noqa: E402
+from dashboard import audit_rows, prepare_events, build_snapshot, export, read_database  # noqa: E402
 
 
-rows, aggregates, sql_user, baseline = read_database()
+rows, aggregates, sql_user, baseline, queried_at = read_database()
 assert sql_user == "observatorio_reader"
 assert baseline == len(rows) == 47446
-snapshot = build_snapshot(rows, aggregates, datetime.now(timezone.utc))
+raw, quality = audit_rows(rows)
+assert quality["duplicate_ids"] == 0
+snapshot = build_snapshot(prepare_events(raw), aggregates, queried_at)
 assert [snapshot["stats"][year]["count"] for year in (2024, 2025, 2026)] == [14175, 18302, 14969]
 assert sum(snapshot["stats"][year]["unassigned"] for year in (2024, 2025, 2026)) == 36374
 
