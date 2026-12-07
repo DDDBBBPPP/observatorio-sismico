@@ -31,12 +31,14 @@ function monthsFor(period,events){
   return {months,counts};
 }
 function line(months,counts){
-  const svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 800 210');svg.setAttribute('role','img');svg.setAttribute('aria-label','Evolución mensual; eje desde cero');
+  const width=matchMedia('(max-width:600px)').matches?360:800,left=42,right=12,plot=width-left-right;
+  const svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 '+width+' 210');svg.setAttribute('role','img');svg.setAttribute('aria-label','Evolución mensual; eje desde cero');
   const draw=(tag,attrs,text)=>{const node=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>node.setAttribute(k,v));if(text!=null)node.textContent=text;svg.append(node);};
-  const max=Math.max(1,...counts),x=i=>42+(months.length===1?373:i*746/(months.length-1)),y=v=>178-v/max*166;
-  for(let i=0;i<=4;i++){const pos=y(max*i/4);draw('line',{x1:42,y1:pos,x2:788,y2:pos,stroke:'#b7cfd2'});draw('text',{x:35,y:pos+4,'text-anchor':'end',fill:'#45616a','font-size':11},fmt.format(Math.round(max*i/4)));}
+  const max=Math.max(1,...counts),x=i=>left+(months.length===1?plot/2:i*plot/(months.length-1)),y=v=>178-v/max*166;
+  for(let i=0;i<=4;i++){const pos=y(max*i/4);draw('line',{x1:left,y1:pos,x2:width-right,y2:pos,stroke:'#b7cfd2'});draw('text',{x:left-7,y:pos+4,'text-anchor':'end',fill:'#45616a','font-size':11},fmt.format(Math.round(max*i/4)));}
   draw('polyline',{points:counts.map((v,i)=>x(i)+','+y(v)).join(' '),fill:'none',stroke:'#235462','stroke-width':3});
-  const step=Math.max(1,Math.ceil(months.length/7));
+  counts.forEach((value,i)=>{const dot=document.createElementNS(NS,'circle'),title=document.createElementNS(NS,'title');dot.setAttribute('cx',x(i));dot.setAttribute('cy',y(value));dot.setAttribute('r',3);dot.setAttribute('fill','#235462');title.textContent=months[i]+': '+fmt.format(value)+' IDs';dot.append(title);svg.append(dot);});
+  const step=Math.max(1,Math.ceil(months.length/(width<600?4:7)));
   months.forEach((v,i)=>{if(i%step===0||i===months.length-1)draw('text',{x:x(i),y:203,'text-anchor':'middle',fill:'#45616a','font-size':11},v.slice(2).replace('-','/'));});
   $('month-line').replaceChildren(svg);
 }

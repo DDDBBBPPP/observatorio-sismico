@@ -322,7 +322,8 @@ def build_snapshot(frame, aggregate_rows, queried_at: datetime, generated_at: da
             "fact_columns": ["event_time_ms", "mag", "depth_km", "longitude", "latitude",
                              "country_id", "place", "sample_rank"],
             "sample_method": "Hasta 360 IDs del conjunto filtrado con menor SHA-256 del ID (48 bits iniciales)",
-            "public_note": "HTML público: publicación separada; el estado de esta exportación en la URL pública no está verificado"}
+            "public_note": ("HTML público publicado (comprobado el 2026-12-07): instantánea "
+                            "generada el 2026-12-01 22:54 UTC. Esta nueva exportación no se publica automáticamente.")}
 
 
 def render(snapshot, outline: str | None = None) -> str:
