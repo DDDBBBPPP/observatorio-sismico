@@ -5,7 +5,9 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-MODULE = Path(__file__).resolve().parents[1] / "analytics/notebooks/dashboard.py"
+MODULE = Path("/home/jovyan/work/dashboard.py")
+if not MODULE.exists():
+    MODULE = Path(__file__).resolve().parents[1] / "analytics/notebooks/dashboard.py"
 spec = importlib.util.spec_from_file_location("dashboard", MODULE)
 dashboard = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(dashboard)
