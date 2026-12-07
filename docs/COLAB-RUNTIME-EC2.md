@@ -26,8 +26,10 @@ pública, pero necesitará su propio acceso autorizado a la EC2 para usar SQL.
    `-PemPath RUTA_DEL_PEM`. Compara la huella ED25519 con la conocida antes de
    conectar; si cambia, se detiene. Comprueba que el puerto local está libre,
    lee el token privado de la EC2, copia **la URL completa con token solo al
-   portapapeles** y abre un túnel a `127.0.0.1:8888`. Deja la ventana abierta.
-   Si el puerto 8888 del PC está ocupado, usa `-LocalPort 18888`.
+   portapapeles** y abre dos accesos locales: Jupyter en
+   `127.0.0.1:18889` y los HTML de cada ejecución en `127.0.0.1:18890`.
+   Deja la ventana abierta. Si cambias `-AtlasPort`, cambia también
+   `PUERTO_ATLAS_LOCAL` en la primera celda del cuaderno.
 
 No pegues la URL con token en Git, mensajes o capturas. No hay que abrir los
 puertos 8888 ni 5432 en el security group: ambos siguen privados. Cierra la
@@ -48,23 +50,21 @@ siguiente sesión; la URL privada anterior deja de servir.
    `observatorio_reader`. La celda «Consultas SQL» muestra `SQL_EVENTS` y
    `SQL_AGGREGATES`; la siguiente confirma `current_user` y recuentos por
    año. Si indica `demo_publica`, sigues en el runtime alojado de Colab.
-4. La última celda exporta `observatorio-dashboard.html` en
-   `/home/jovyan/work/` de la EC2. La fecha UTC visible en el HTML identifica
-   la instantánea. Una ejecución nueva no cambia las cifras si el histórico
-   consultado no ha cambiado. La celda muestra la ruta, fecha y tamaño, pero
-   **no ofrece un enlace de descarga desde Colab**: una ruta `/files/...`
-   abierta allí se resuelve en la página de Colab, no en Jupyter remoto.
+4. La celda de exportación muestra **«Abrir Atlas de esta consulta»** y las
+   horas UTC de la consulta SQL y de generación del HTML. Pulsa ese enlace
+   desde el resultado de Colab: abre en otra pestaña el archivo de esa
+   ejecución a través del puerto local 18890. La franja de procedencia del
+   Atlas debe mostrar las mismas dos horas. Cada ejecución usa un nombre
+   distinto y el servidor envía `Cache-Control: no-store`; no se reutiliza
+   una exportación anterior del navegador.
 
 El cuaderno también se abre directamente en JupyterLab privado en
-`http://127.0.0.1:8888/lab/tree/observatorio.ipynb` con el túnel activo.
+`http://127.0.0.1:18889/lab/tree/observatorio.ipynb` con el túnel activo.
 El navegador pedirá la URL privada con token que copió el script. En el
-explorador de JupyterLab, busca `observatorio-dashboard.html` en `work`,
-haz clic derecho y elige **Download**; abre el archivo descargado en Chrome.
-También se puede copiar desde
-`/home/ec2-user/observatorio-sismico/analytics/notebooks/observatorio-dashboard.html`
-mediante `scp`. Es un volumen montado: la ruta `/home/jovyan/work/` está dentro
-del contenedor. El fichero del clon local no se actualiza al ejecutar en EC2
-hasta que se copia expresamente.
+explorador de JupyterLab también aparecen los HTML exportados. Es un volumen
+montado: la ruta `/home/jovyan/work/` está dentro del contenedor y corresponde
+a `analytics/notebooks/` en la EC2. El fichero del clon local no se actualiza
+al ejecutar en EC2 hasta que se copia expresamente.
 
 ## Alcance de los datos
 
