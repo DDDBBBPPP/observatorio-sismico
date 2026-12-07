@@ -16,6 +16,18 @@ Objetivo propuesto: ayudar a una audiencia de divulgación y formación en prote
 - `observatorio.ipynb` tiene seis celdas: una Markdown y cinco de código. El modo privado consulta en transacción de solo lectura y exporta; el modo normal de Colab lee la instantánea pública y se identifica como demostración. La prueba documentada del 1-12-2026 fue en Jupyter de EC2; falta «Ejecutar todo» desde la interfaz de Colab conectada al runtime privado.
 - `dashboard.py` calcula agregados sobre el catálogo entero, comprueba totales y muestra 360 puntos por año elegidos por hash. El HTML actual tiene un selector de año, cuatro KPI y dos gráficos de barras de intervalos. `dashboard.js` cambia año para todo lo que existe, pero no ofrece filtros de magnitud ni país; los puntos no contienen lugar ni fecha para el tooltip. Las capturas y pruebas visuales anteriores documentan Atlas E, no los nuevos criterios.
 
+## Actualización del bloque 1 (7-12-2026)
+
+La evidencia inicial anterior conserva el estado de la auditoría. El bloque 1
+confirmó el esquema real, verificó los 35 originales de EC2, restauró un
+respaldo en una base aislada, ensayó y aplicó la migración aditiva y ejecutó la
+extracción SQL con `observatorio_reader` y SQLAlchemy/`psycopg2`. Los 47.446
+IDs y los 36.374 eventos sin país permanecen; el JOIN y las coordenadas del
+JSON auténtico pasaron sus controles. Véanse el [informe de evidencia](../../docs/COLAB-RUBRICA-BLOQUE1.md)
+y [T001–T008](tasks.md). Esto acredita las condiciones técnicas de extracción
+en Jupyter de EC2; la ejecución desde la interfaz de Colab y los demás
+criterios de la rúbrica siguen pendientes de sus respectivos bloques.
+
 ## Matriz de los siete criterios
 
 | Criterio y peso | Evidencia actual | Brecha para «Excelente» | Dependencia o decisión pendiente | Prueba de aceptación |

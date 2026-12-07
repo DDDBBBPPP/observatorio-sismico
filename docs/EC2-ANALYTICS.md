@@ -9,7 +9,7 @@ UTC visible en el HTML identifica la ejecución de la que proceden sus datos.
 ## Dos modos del cuaderno
 
 La primera celda de código detecta el entorno y anuncia el modo **antes de
-importar `psycopg` o `dashboard.py`**:
+importar SQLAlchemy o `dashboard.py`**:
 
 - **Jupyter privado de EC2, desde JupyterLab o desde Colab conectado al runtime remoto:** al encontrar `PGHOST=postgres` y
   `PGUSER=observatorio_reader`, muestra las consultas SQL de
@@ -39,9 +39,15 @@ En el modo EC2, la celda «Consultas SQL» muestra `SQL_EVENTS`,
 ejecuta ambas consultas en la **misma transacción PostgreSQL de solo lectura
 y aislamiento repetible**. Comprueba
 `current_user = observatorio_reader` antes de leer.
+La conexión usa SQLAlchemy con `postgresql+psycopg2`, toma host, puerto, base,
+usuario y contraseña de `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER` y
+`PGPASSWORD`, y libera conexión y engine al terminar.
 
-- `SQL_EVENTS` extrae ID, fecha, magnitud, profundidad y posición de
-  `analytics_history.event_current`, que conserva la última versión por ID.
+- `SQL_EVENTS` parte de `analytics_history.event_current`, que conserva la última
+  versión por ID. Une su par `(event_id, updated)` con el GeoJSON USGS auténtico
+  de `analytics_history.event_original`, extrae longitud y latitud del JSON
+  **en PostgreSQL** y cruza `reference.country` mediante `LEFT JOIN`. Los
+  eventos sin país permanecen en el resultado.
 - `SQL_AGGREGATES` calcula en PostgreSQL los cuatro KPI y los intervalos de
   magnitud y profundidad con **todos** los registros del periodo. Calcula
   también el total de enero–noviembre de 2025 para comparar con 2026.
