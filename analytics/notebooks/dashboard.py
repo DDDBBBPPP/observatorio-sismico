@@ -238,7 +238,7 @@ def chart_frames(frame, period="2025", magnitude="all", country="all"):
            .rename_axis("mag_range").reset_index(name="count"))
     depth = (selected.groupby("depth_range").size().reindex(DEPTH_LABELS, fill_value=0)
              .rename_axis("depth_range").reset_index(name="count"))
-    sample = selected.nsmallest(MAP_SAMPLE_SIZE, ["sample_rank", "event_id"])
+    sample = selected.sort_values(["sample_rank", "event_id"]).head(MAP_SAMPLE_SIZE)
     if any(int(item["count"].sum()) != len(selected) for item in (monthly, countries, mag, depth)):
         raise ValueError("Un agregado no reconcilia con los IDs filtrados")
     if len(sample) != min(MAP_SAMPLE_SIZE, len(selected)):
