@@ -2,7 +2,9 @@
     [Parameter(Mandatory = $true)]
     [string]$PublicIp,
     [ValidateRange(1, 65535)]
-    [int]$LocalPort = 8888,
+    [int]$LocalPort = 18889,
+    [ValidateRange(1, 65535)]
+    [int]$AtlasPort = 18890,
     [string]$PemPath = 'C:\Users\David\Desktop\clave\labsuser.pem'
 )
 
@@ -31,13 +33,18 @@ $knownHosts = Join-Path $env:TEMP 'observatorio-ec2-known_hosts'
 $serverKey | Set-Content -LiteralPath $knownHosts -Encoding ascii
 $remote = "ec2-user@$PublicIp"
 
-$portProbe = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, $LocalPort)
-try {
-    $portProbe.Start()
-} catch {
-    throw "El puerto local $LocalPort está ocupado. Cierra el túnel anterior o elige -LocalPort 18888."
-} finally {
-    $portProbe.Stop()
+if ($LocalPort -eq $AtlasPort) {
+    throw 'LocalPort y AtlasPort deben ser distintos.'
+}
+foreach ($port in @($LocalPort, $AtlasPort)) {
+    $portProbe = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, $port)
+    try {
+        $portProbe.Start()
+    } catch {
+        throw "El puerto local $port está ocupado. Cierra el túnel anterior o elige otro puerto."
+    } finally {
+        $portProbe.Stop()
+    }
 }
 
 $token = (& $ssh -i $PemPath -o IdentitiesOnly=yes -o BatchMode=yes `
@@ -52,8 +59,10 @@ Set-Clipboard -Value $runtimeUrl
 Remove-Variable token, runtimeUrl
 Write-Host "Huella verificada. URL privada copiada al portapapeles. En Colab: Conectar > Conectar a un entorno de ejecución local y pegarla."
 Write-Host "Deja esta ventana abierta. JupyterLab directo: http://127.0.0.1:$LocalPort/lab/tree/observatorio.ipynb"
+Write-Host "Atlas de cada consulta: http://127.0.0.1:$AtlasPort/ (enlace completo en la celda de exportación)."
 
 $forward = '127.0.0.1:{0}:127.0.0.1:8888' -f $LocalPort
-& $ssh -N -L $forward -i $PemPath -o IdentitiesOnly=yes `
+$atlasForward = '127.0.0.1:{0}:127.0.0.1:8889' -f $AtlasPort
+Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'serve-colab-atlas.py') | & $ssh -L $forward -L $atlasForward -i $PemPath -o IdentitiesOnly=yes `
     -o ExitOnForwardFailure=yes -o StrictHostKeyChecking=yes `
-    -o "UserKnownHostsFile=$knownHosts" $remote
+    -o "UserKnownHostsFile=$knownHosts" $remote 'python3 -u -'

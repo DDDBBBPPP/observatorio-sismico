@@ -9,7 +9,7 @@ UTC visible en el HTML identifica la ejecución de la que proceden sus datos.
 ## Dos modos del cuaderno
 
 La primera celda de código detecta el entorno y anuncia el modo **antes de
-importar `psycopg` o `dashboard.py`**:
+importar SQLAlchemy o `dashboard.py`**:
 
 - **Jupyter privado de EC2, desde JupyterLab o desde Colab conectado al runtime remoto:** al encontrar `PGHOST=postgres` y
   `PGUSER=observatorio_reader`, muestra las consultas SQL de
@@ -39,9 +39,15 @@ En el modo EC2, la celda «Consultas SQL» muestra `SQL_EVENTS`,
 ejecuta ambas consultas en la **misma transacción PostgreSQL de solo lectura
 y aislamiento repetible**. Comprueba
 `current_user = observatorio_reader` antes de leer.
+La conexión usa SQLAlchemy con `postgresql+psycopg2`, toma host, puerto, base,
+usuario y contraseña de `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER` y
+`PGPASSWORD`, y libera conexión y engine al terminar.
 
-- `SQL_EVENTS` extrae ID, fecha, magnitud, profundidad y posición de
-  `analytics_history.event_current`, que conserva la última versión por ID.
+- `SQL_EVENTS` parte de `analytics_history.event_current`, que conserva la última
+  versión por ID. Une su par `(event_id, updated)` con el GeoJSON USGS auténtico
+  de `analytics_history.event_original`, extrae longitud y latitud del JSON
+  **en PostgreSQL** y cruza `reference.country` mediante `LEFT JOIN`. Los
+  eventos sin país permanecen en el resultado.
 - `SQL_AGGREGATES` calcula en PostgreSQL los cuatro KPI y los intervalos de
   magnitud y profundidad con **todos** los registros del periodo. Calcula
   también el total de enero–noviembre de 2025 para comparar con 2026.
@@ -112,8 +118,9 @@ mostrarlo:
 
 Abrir <http://127.0.0.1:8888/lab/tree/observatorio.ipynb>, autenticarse con
 el token privado y abrir `observatorio.ipynb`. Ejecutar todas las celdas. La
-última muestra el enlace
-**Descargar instantánea HTML** y la previsualización. El archivo de la EC2 está
+celda de exportación muestra la ruta del HTML, su fecha y su tamaño. En Colab con runtime
+remoto, abre JupyterLab por el túnel y descárgalo desde su explorador: el
+enlace `/files/...` de Colab no funciona. El archivo de la EC2 está
 en `/home/ec2-user/observatorio-sismico/analytics/notebooks/observatorio-dashboard.html`.
 También puede copiarse con `scp` al PC para abrirlo sin Jupyter ni conexión.
 En este clon, la ruta es `C:\Users\David\Desktop\observatorio-sismico\analytics\notebooks\observatorio-dashboard.html`.
