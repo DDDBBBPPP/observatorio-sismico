@@ -45,11 +45,14 @@ exponen. Véanse el [modelo](docs/MODELO-DATOS.md), el
 [diccionario](docs/DICCIONARIO-DATOS.md).
 
 El [cuaderno Jupyter](analytics/notebooks/observatorio.ipynb) consulta el
-histórico en la EC2 como lector SQL; también puede [abrirse en Colab](https://colab.research.google.com/github/DDDBBBPPP/observatorio-sismico/blob/main/analytics/notebooks/observatorio.ipynb).
+histórico en la EC2 como lector SQL.
 El runtime normal de Colab solo muestra la última instantánea exportada.
 Para ejecutar SQL desde su interfaz hace falta el [túnel al runtime privado](docs/COLAB-RUNTIME-EC2.md).
 El [HTML público autónomo](https://atlas-sismico-historico-david-2026.springybunch6.chatgpt.site/)
-funciona con Learner Lab apagado y muestra su fecha UTC de generación.
+
+[Abrir cuaderno en Google Colab](https://colab.research.google.com/github/DDDBBBPPP/observatorio-sismico/blob/main/analytics/notebooks/observatorio.ipynb)
+
+El HTML público funciona con Learner Lab apagado y muestra su fecha UTC de generación.
 
 ## Tres conjuntos diferentes
 
