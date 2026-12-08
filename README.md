@@ -1,6 +1,8 @@
 # Observatorio sísmico
 
-**Panel público:** https://stellar-basbousa-cee41b.netlify.app/
+**Panel público:** [Abrir panel](https://stellar-basbousa-cee41b.netlify.app/)
+
+**Cuaderno en Colab:** [Abrir cuaderno](https://colab.research.google.com/github/DDDBBBPPP/observatorio-sismico/blob/main/analytics/notebooks/observatorio.ipynb)
 
 El proyecto recoge terremotos comunicados por USGS, conserva el original y sus
 revisiones, les asigna un país cuando un polígono lo permite y ofrece un panel
@@ -49,8 +51,6 @@ histórico en la EC2 como lector SQL.
 El runtime normal de Colab solo muestra la última instantánea exportada.
 Para ejecutar SQL desde su interfaz hace falta el [túnel al runtime privado](docs/COLAB-RUNTIME-EC2.md).
 El [HTML público autónomo](https://atlas-sismico-historico-david-2026.springybunch6.chatgpt.site/)
-
-[Abrir cuaderno en Google Colab](https://colab.research.google.com/github/DDDBBBPPP/observatorio-sismico/blob/main/analytics/notebooks/observatorio.ipynb)
 
 El HTML público funciona con Learner Lab apagado y muestra su fecha UTC de generación.
 
