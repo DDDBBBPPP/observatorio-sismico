@@ -7,13 +7,12 @@ permitidas, conectó Colab al Jupyter privado por SSH y pulsó **Ejecutar todo**
 Vio `sql_ec2`, `current_user = observatorio_reader`, **47.446 filas antes y
 después del JOIN**, auditoría, preparación, KPI, cinco gráficos y la celda de
 conclusiones terminada. Esta parte es testimonio de la interfaz de Colab; no se
-conservó una captura de esa ejecución ni sus salidas completas. El enlace
-**Descargar instantánea HTML** falló en Colab. No se cuenta como funcional y
-se retiró del cuaderno: `/files/...` se resolvía contra Colab, aunque el
-archivo estaba en el Jupyter remoto. Ahora la celda indica la ruta y el paso
-de descarga desde el explorador de JupyterLab. La celda corregida se validó
-sintácticamente; no se repitió **Ejecutar todo** desde Colab para probar su
-nueva redacción.
+conservó una captura de esa ejecución ni sus salidas completas. El antiguo
+enlace **Descargar instantánea HTML** falló en Colab: `/files/...` se resolvía
+contra Colab, aunque el archivo estaba en el Jupyter remoto. Se sustituyó por
+un enlace al servidor del túnel local. El 8-12-2026 David comunicó que abrió
+desde Colab el Atlas de una consulta nueva. Es una comprobación comunicada
+por David; aquí no se conserva captura de ese clic.
 
 Comprobación independiente en EC2: la exportación existe en el volumen de
 Jupyter (`/home/jovyan/work/observatorio-dashboard.html`, montado desde
@@ -41,13 +40,16 @@ identificó como datos ya exportados, no importó el módulo SQL y no atribuyó
 una consulta nueva a Colab alojado. El HTML local es autocontenido y funcionó
 como archivo en Chrome según la comprobación de David; los filtros sin red y
 la visualización de escritorio/móvil ya estaban acreditados en bloque 2.
-**Falta la ejecución literal de Colab alojado con EC2 apagada** que exige T019;
-EC2 permaneció activa durante este cierre para rotar el token.
+El 8-12-2026 David comunicó que probó `demo_publica` con EC2 apagada. No hay
+captura de esa ejecución ni comprobación nueva de los filtros del HTML sin red;
+por ese límite, T019 no se marca como completamente acreditada.
 
 Metabase respondió `{"status":"ok"}` y conserva la pregunta 40,
 «Terremotos históricos por mes». La llamada nueva a su API de ejecución
-devolvió **401** sin sesión autenticada: su resultado actual **no queda
-verificado**. No se creó ningún cuadro ni se modificó Metabase.
+devolvió **401** sin sesión autenticada. El 8-12-2026 David comunicó que
+ejecutó una pregunta con sesión autenticada y vio un gráfico. Es su
+comprobación, sin captura ni validación independiente del resultado aquí. No se
+creó ningún cuadro ni se modificó Metabase.
 
 El sitio existente de Sites, de acceso público, se actualizó con la
 instantánea de la consulta de las 19:47:38 UTC. Versión **3**, despliegue
@@ -75,11 +77,13 @@ cerró. La siguiente sesión requiere ejecutar otra vez
 | 4. Visualizaciones | Cumplido: mapa, línea, ranking y dos distribuciones en bloque 2; cinco gráficos vistos en Colab. | — |
 | 5. Diseño | Cumplido: escritorio y móvil comprobados en bloque 2, cinco vistas y jerarquía Atlas E. | Teléfono físico no probado; no era requisito literal. |
 | 6. Interactividad | Cumplido: oráculo de cinco cruces y HTML sin red en bloque 2; David confirmó 113 en el HTML nuevo local. | — |
-| 7. Documentación y reproducibilidad | Parcial: fases, tres conclusiones, consulta Colab privada y exportación nueva acreditadas. | Falta Colab alojado con EC2 apagada; no hay captura Colab privada. |
+| 7. Documentación y reproducibilidad | Parcial: fases, tres conclusiones, consulta Colab privada y exportación nueva acreditadas; David comunicó el clic al Atlas y la prueba pública con EC2 apagada. | Sin captura Colab privada ni nueva prueba de filtros sin red. |
 
 **Estado de tareas:** T018 cumplida por la ejecución interactiva confirmada y
 el archivo/hora comprobados en EC2; el enlace roto era un fallo de entrega
-corregido en el fuente, sin nueva ejecución de interfaz. T019 abierta por la
-prueba literal pendiente con EC2 apagada. T020 revisada con esta matriz, pero
-abierta hasta comprobar una consulta de Metabase autenticada y cerrar la
-brecha de T019. No se repitieron migración, carga histórica ni pruebas largas.
+corregido en el fuente y David comunicó que abrió después el Atlas nuevo desde
+Colab. T019 queda parcial: David probó `demo_publica` con EC2 apagada, sin
+evidencia nueva de filtros sin red. T020 queda parcial: David vio una pregunta
+de Metabase con gráfico tras autenticarse, sin captura ni validación
+independiente de esa salida; persiste la brecha de T019. No se repitieron
+migración, carga histórica ni pruebas largas.

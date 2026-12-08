@@ -4,7 +4,11 @@ const fmt=new Intl.NumberFormat('es-ES'),dec=new Intl.NumberFormat('es-ES',{mini
 const magLabels=['M 4–<5','M 5–<6','M 6–<7','M ≥7'],depthLabels=['<70 km','70–<300 km','≥300 km','Sin dato'];
 const colors=['#13aab8','#3d86c6','#255aa0','#758d9a'],NS='http://www.w3.org/2000/svg',maps=[];
 let view={x:0,y:0,w:1000,h:500};
-const utc=value=>new Date(value).toISOString().slice(0,19).replace('T',' ')+' UTC';
+const zoned=(value,zone)=>{
+  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:zone,day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date(value)).map(part=>[part.type,part.value]));
+  return `${parts.day}/${parts.month}/${parts.year} ${parts.hour}:${parts.minute}:${parts.second}`;
+};
+const utc=value=>`${zoned(value,'Europe/Madrid')} (España peninsular) · ${zoned(value,'UTC')} UTC`;
 const magBin=value=>value<5?0:value<6?1:value<7?2:3;
 const depthBin=value=>value==null?3:value<70?0:value<300?1:2;
 const median=values=>{if(!values.length)return null;values.sort((a,b)=>a-b);let i=Math.floor(values.length/2);return values.length%2?values[i]:(values[i-1]+values[i])/2;};

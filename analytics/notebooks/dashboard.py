@@ -322,7 +322,7 @@ def build_snapshot(frame, aggregate_rows, queried_at: datetime, generated_at: da
             "fact_columns": ["event_time_ms", "mag", "depth_km", "longitude", "latitude",
                              "country_id", "place", "sample_rank"],
             "sample_method": "Hasta 360 IDs del conjunto filtrado con menor SHA-256 del ID (48 bits iniciales)",
-            "public_note": ("Datos ya exportados de una consulta SQL anterior. Esta página no consulta "
+            "public_note": ("HTML generado a partir de la consulta SQL indicada. Esta página no consulta "
                             "PostgreSQL ni se actualiza sola; comprueba la hora de generación mostrada.")}
 
 

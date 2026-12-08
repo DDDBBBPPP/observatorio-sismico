@@ -27,6 +27,7 @@ evidence/002-ingesta-usgs-persistencia/*
 !evidence/002-ingesta-usgs-persistencia/monitor-entrega-20261118.jsonl
 *.log
 analytics/notebooks/observatorio-dashboard.html
+analytics/notebooks/observatorio-dashboard-*.html
 analytics/notebooks/.ipynb_checkpoints/
 
 # Docker and editor state
